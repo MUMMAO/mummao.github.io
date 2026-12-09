@@ -64,7 +64,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fm=n=>(+n||0).toLocaleString('th-TH',{maximumFractionDigits:2});
 const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const PAL=['#F5873A','#4CC274','#F45D5D','#A57EEB','#3FB1E5','#E8BA30','#9BCC45','#EE7FB0','#2EC4B6','#FF9F68'];
-const ERR={closed:'ร้านปิดรับออเดอร์ออนไลน์อยู่ตอนนี้',table:'ไม่พบโต๊ะนี้ ลองสแกน QR ที่โต๊ะใหม่อีกครั้ง',contact:'ใส่ชื่อและเบอร์โทรให้ครบ',addr:'ใส่ที่อยู่สำหรับจัดส่ง หรือกดปักหมุดตำแหน่ง',items:'ยังไม่มีรายการในตะกร้า',menu:'บางเมนูหมดหรือถูกปิดไปแล้ว ลองโหลดหน้าใหม่',qty:'จำนวนไม่ถูกต้อง',busy:'ร้านมีออเดอร์เยอะมาก ลองใหม่อีกสักครู่'};
+const ERR={time:'ใส่เวลาที่จะมาถึงร้าน',closed:'ร้านปิดรับออเดอร์ออนไลน์อยู่ตอนนี้',table:'ไม่พบโต๊ะนี้ ลองสแกน QR ที่โต๊ะใหม่อีกครั้ง',contact:'ใส่ชื่อและเบอร์โทรให้ครบ',addr:'ใส่ที่อยู่สำหรับจัดส่ง หรือกดปักหมุดตำแหน่ง',items:'ยังไม่มีรายการในตะกร้า',menu:'บางเมนูหมดหรือถูกปิดไปแล้ว ลองโหลดหน้าใหม่',qty:'จำนวนไม่ถูกต้อง',busy:'ร้านมีออเดอร์เยอะมาก ลองใหม่อีกสักครู่'};
 async function rpc(fn,body){
   const r=await fetch(CLOUD.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:CLOUD.key,Authorization:'Bearer '+CLOUD.key,'Content-Type':'application/json'},body:JSON.stringify(body||{})});
   const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(e){}
@@ -91,11 +91,11 @@ async function load(){
   S.cart=S.cart.filter(c=>byId(c.m));
   $('#hName').textContent=S.shop.name||'ร้านอาหาร';document.title='สั่งอาหาร · '+(S.shop.name||'');
   if(S.mode==='table'&&!(S.shop.tables||[]).includes(S.table)){S.mode='';S.table=''}
-  if(S.mode==='pick'&&!S.shop.pick||S.mode==='deliv'&&!S.shop.deliv)S.mode='';
+  if(S.mode==='pick'&&!S.shop.pick||S.mode==='deliv'&&!S.shop.deliv||S.mode==='dine'&&!S.shop.dine)S.mode='';
   const tr=LS.get('mm_track',null);if(tr&&Date.now()-tr.at<6*3600e3&&!P.get('new'))S.track=tr;
   render();
 }
-function sub(){return S.mode==='table'?'สั่งที่โต๊ะ '+S.table:S.mode==='pick'?'สั่งแล้วมารับเองที่ร้าน':S.mode==='deliv'?'ให้ร้านไปส่ง':''}
+function sub(){return S.mode==='table'?'สั่งที่โต๊ะ '+S.table:S.mode==='pick'?'สั่งแล้วมารับเองที่ร้าน':S.mode==='deliv'?'ให้ร้านไปส่ง':S.mode==='dine'?'สั่งล่วงหน้า ทานที่ร้าน':''}
 function render(){
   $('#hSub').textContent=sub();
   if(S.track){$('#bar').hidden=true;return vTrack()}
@@ -103,8 +103,9 @@ function render(){
   if(!S.mode){$('#bar').hidden=true;
     $('#main').innerHTML=`<div class="card"><div class="st">สั่งแบบไหนดีครับ</div>${S.shop.note?`<div class="note">${esc(S.shop.note)}</div>`:''}<div class="mode">
     ${S.shop.pick?'<button data-m="pick">🥡 สั่งแล้วมารับเองที่ร้าน<small>ใส่ชื่อ เบอร์ และเวลาที่จะมารับ</small></button>':''}
+    ${S.shop.dine?'<button data-m="dine">🍽️ สั่งล่วงหน้า ทานที่ร้าน<small>บอกเวลาที่จะมาถึงและจำนวนคน มาถึงแล้วได้ทานเลย</small></button>':''}
     ${S.shop.deliv?'<button data-m="deliv">🛵 ให้ร้านไปส่ง<small>ใส่ที่อยู่หรือปักหมุดตำแหน่ง ร้านจัดส่งเอง</small></button>':''}
-    ${!S.shop.pick&&!S.shop.deliv?'<p>ตอนนี้รับเฉพาะลูกค้าที่นั่งในร้าน — สแกน QR ที่โต๊ะเพื่อสั่ง</p>':''}</div></div>`;
+    ${!S.shop.pick&&!S.shop.deliv&&!S.shop.dine?'<p>ตอนนี้รับเฉพาะลูกค้าที่นั่งในร้าน — สแกน QR ที่โต๊ะเพื่อสั่ง</p>':''}</div></div>`;
     document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;save();render()});return}
   const cats=[...new Set(S.menu.map(m=>m.cat))],allc=[...cats].sort((a,b)=>a.localeCompare(b,'th'));if(!cats.includes(S.cat))S.cat='';
   const ms=S.menu.filter(m=>!S.cat||m.cat===S.cat),cnt={};S.cart.forEach(c=>cnt[c.m]=(cnt[c.m]||0)+c.q);
@@ -149,10 +150,11 @@ function cartSheet(){
     ${S.mode!=='table'?`<label for="fN">ชื่อ</label><input id="fN" maxlength="60" autocomplete="name" value="${esc(I.name)}">
     <label for="fP">เบอร์โทร</label><input id="fP" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" value="${esc(I.phone)}">`:''}
     ${S.mode==='pick'?`<label for="fT">จะมารับประมาณกี่โมง</label><input id="fT" maxlength="40" placeholder="เช่น 18:30 หรือ อีก 20 นาที" value="">`:''}
+    ${S.mode==='dine'?`<label for="fT">จะมาถึงร้านกี่โมง</label><input id="fT" maxlength="40" placeholder="เช่น 19:00" value=""><label for="fK">มากี่คน</label><input id="fK" type="number" inputmode="numeric" min="1" max="50" value="${esc(I.pax||2)}">`:''}
     ${S.mode==='deliv'?`<label for="fA">ที่อยู่จัดส่ง / จุดสังเกต</label><textarea id="fA" rows="3" maxlength="300">${esc(I.addr)}</textarea>
     <div class="row" style="margin-top:8px"><button class="btn" id="fLoc">📍 ปักหมุดตำแหน่งปัจจุบัน</button><small id="fLs" style="color:var(--ok)">${I.map?'ปักหมุดแล้ว ✓':''}</small></div>`:''}
     <label for="fX">ฝากบอกร้าน (ถ้ามี)</label><input id="fX" maxlength="200">
-    <p style="color:var(--mute);font-size:14px">${S.mode==='table'?'ชำระเงินที่ร้านตามปกติ':'ชำระเงินตอนรับอาหาร (เงินสด หรือโอน)'}</p>
+    <p style="color:var(--mute);font-size:14px">${S.mode==='table'||S.mode==='dine'?'ชำระเงินที่ร้านตามปกติ':'ชำระเงินตอนรับอาหาร (เงินสด หรือโอน)'}</p>
     <p class="err" id="fE"></p>
     <div class="row"><button class="btn" id="fC">เลือกเพิ่ม</button><span class="sp"></span><button class="btn pri" id="fS" style="min-width:170px">ส่งออเดอร์ ฿${fm(cartT())}</button></div>`;
     s.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const c=S.cart[+b.dataset.d];c.q--;if(c.q<=0)S.cart.splice(+b.dataset.d,1);save();render();keep(s);draw(s)});
@@ -169,10 +171,11 @@ function cartSheet(){
     keep(s);const E=s.querySelector('#fE'),B=s.querySelector('#fS'),g=id=>{const e=s.querySelector('#'+id);return e?e.value.trim():''};
     if(S.mode!=='table'){if(!I.name){E.textContent='ใส่ชื่อก่อนนะครับ';return}if(I.phone.replace(/\D/g,'').length<9){E.textContent='ใส่เบอร์โทรให้ถูกต้อง';return}}
     if(S.mode==='deliv'&&(I.addr||'').length<5&&!I.map){E.textContent='ใส่ที่อยู่ หรือกดปักหมุดตำแหน่ง';return}
+    if(S.mode==='dine'){if(!g('fT')){E.textContent='ใส่เวลาที่จะมาถึงร้าน';return}I.pax=Math.max(1,Math.min(50,parseInt(g('fK'))||1));LS.set('mm_info',I)}
     B.disabled=true;B.textContent='กำลังส่ง…';E.textContent='';
     try{
-      const r=await rpc('place_order',{o:{type:S.mode,table:S.table,name:I.name,phone:I.phone,addr:S.mode==='deliv'?I.addr:'',map:S.mode==='deliv'?(I.map||''):'',time:g('fT'),note:g('fX'),items:S.cart}});
-      S.track={id:r.id,at:Date.now(),mode:S.mode,table:S.table,total:cartT(),lines:S.cart.map(c=>{const l=lineOf(c);return c.q+' × '+l.name})};LS.set('mm_track',S.track);
+      const r=await rpc('place_order',{o:{type:S.mode,table:S.table,name:I.name,phone:I.phone,addr:S.mode==='deliv'?I.addr:'',map:S.mode==='deliv'?(I.map||''):'',time:g('fT'),pax:S.mode==='dine'?I.pax:0,note:g('fX'),items:S.cart}});
+      S.track={id:r.id,at:Date.now(),mode:S.mode,table:S.table,time:g('fT'),total:cartT(),lines:S.cart.map(c=>{const l=lineOf(c);return c.q+' × '+l.name})};LS.set('mm_track',S.track);
       S.cart=[];save();close();render();
     }catch(e){E.textContent=e.message;B.disabled=false;B.textContent='ส่งออเดอร์ ฿'+fm(cartT())}
   }
@@ -183,7 +186,7 @@ async function vTrack(){
   const t=S.track,code=t.id.slice(-4).toUpperCase();
   let st={status:'new',why:''};try{st=await rpc('order_status',{oid:t.id})||st}catch(e){}
   const tx={new:['ส่งออเดอร์แล้ว','รอร้านกดรับออเดอร์สักครู่นะครับ'],
-    accepted:['ร้านรับออเดอร์แล้ว',t.mode==='table'?'กำลังทำอาหาร รอที่โต๊ะได้เลย':'กำลังทำอาหาร'],
+    accepted:t.mode==='dine'?['ร้านรับออเดอร์แล้ว','ร้านจะเริ่มทำอาหารให้ใกล้เวลาที่คุณมาถึง'+(t.time?' ('+t.time+')':'')+' แจ้งชื่อกับพนักงานเมื่อถึงร้านได้เลย']:['ร้านรับออเดอร์แล้ว',t.mode==='table'?'กำลังทำอาหาร รอที่โต๊ะได้เลย':'กำลังทำอาหาร'],
     ready:['อาหารพร้อมแล้ว','มารับที่ร้านได้เลยครับ'],delivering:['กำลังไปส่ง','ร้านกำลังนำอาหารไปส่ง'],
     done:['เรียบร้อย','ขอบคุณที่อุดหนุนครับ'],rejected:['ร้านรับออเดอร์นี้ไม่ได้',st.why||'ขออภัยครับ ลองติดต่อร้านโดยตรง']}[st.status]||['…',''];
   const n=STEP[st.status]??0;

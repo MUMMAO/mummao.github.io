@@ -25,6 +25,7 @@ header h1{margin:0;font-size:22px;line-height:1.2}header small{color:#c9ced6}
 .it span{font-size:19px;font-weight:700;line-height:1.25}.it b{background:rgba(255,255,255,.6);border-radius:999px;padding:1px 10px}
 .it .n{position:absolute;top:6px;right:8px;background:var(--dark);color:#fff;border-radius:999px;min-width:24px;height:24px;font-size:14px;display:grid;place-items:center;padding:0 6px}
 .it:active{transform:scale(.97)}
+.it.im{justify-content:flex-end;min-height:160px;background-size:cover!important;background-position:center!important}.it.im span{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7);font-size:18px}.it.im b{background:rgba(0,0,0,.55);color:#fff}
 .bar{position:fixed;left:0;right:0;bottom:0;padding:12px;background:linear-gradient(transparent,var(--bg) 30%);z-index:6}
 .bar button{display:flex;justify-content:space-between;width:100%;max-width:736px;margin:0 auto;border:0;border-radius:14px;background:var(--acc);color:#fff;font-size:18px;font-weight:700;padding:14px 18px;cursor:pointer}
 .btn{min-height:46px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--pan);cursor:pointer;font-weight:500}
@@ -112,7 +113,7 @@ function render(){
   $('#main').innerHTML=`${S.shop.note&&S.mode!=='table'?`<div class="note">${esc(S.shop.note)}</div>`:''}
   ${S.mode!=='table'?`<div class="row" style="margin-bottom:6px"><span class="sp"></span><button class="btn" style="min-height:36px;padding:4px 12px" id="chM">เปลี่ยนวิธีสั่ง</button></div>`:''}
   <div class="cats"><button class="${S.cat?'':'on'}" data-c="">ทั้งหมด</button>${cats.map(c=>`<button class="${S.cat===c?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
-  <div class="grid">${ms.map(m=>`<button class="it" style="background:${PAL[allc.indexOf(m.cat)%PAL.length]}" data-i="${esc(m.id)}">${cnt[m.id]?`<i class="n">${cnt[m.id]}</i>`:''}<span>${esc(m.name)}</span><b>${m.groups.length?'เริ่ม ':''}฿${fm(m.price)}</b></button>`).join('')||'<p>ยังไม่มีเมนู</p>'}</div>`;
+  <div class="grid">${ms.map(m=>`<button class="it${m.img?' im':''}" style="background:${m.img?`linear-gradient(rgba(0,0,0,0) 35%,rgba(0,0,0,.75)),url('${esc(m.img)}')`:PAL[allc.indexOf(m.cat)%PAL.length]}" data-i="${esc(m.id)}">${cnt[m.id]?`<i class="n">${cnt[m.id]}</i>`:''}<span>${esc(m.name)}</span><b>${m.groups.length?'เริ่ม ':''}฿${fm(m.price)}</b></button>`).join('')||'<p>ยังไม่มีเมนู</p>'}</div>`;
   document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{S.cat=b.dataset.c;render()});
   document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>pick(byId(b.dataset.i)));
   const ch=$('#chM');if(ch)ch.onclick=()=>{S.mode='';save();render()};

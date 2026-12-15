@@ -52,6 +52,7 @@ input,textarea{width:100%;border:1px solid var(--line);border-radius:10px;paddin
 .steps{display:flex;gap:6px;margin:12px 0}.steps i{flex:1;height:6px;border-radius:9px;background:var(--line)}.steps i.on{background:var(--ok)}
 .toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--dark);color:#fff;padding:10px 16px;border-radius:12px;z-index:20}
 .ppb{margin:12px 0;padding:12px;border:2px solid var(--line);border-radius:14px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}.ppb img{width:min(70vw,260px);height:auto}.ppb .btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center;justify-content:center}.ppb small{color:var(--mute)}
+.rcpt hr{border:0;border-top:1px dashed var(--line);margin:8px 0}.rcpt .rl{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.rcpt .rl.mut{color:var(--mute);font-size:14px}.rcpt .rl.big{font-size:22px;font-weight:700;margin-top:4px}.rcpt .rl small{color:var(--mute)}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -194,6 +195,33 @@ let pollT;
 function ppBox(st,t){const u=qrURL(st.pp,+st.due);if(!u)return '';return `<div class="ppb"><b>จ่ายด้วยพร้อมเพย์ ฿${fm(st.due)}</b>
   <img src="${u}" alt="QR พร้อมเพย์ ฿${fm(st.due)}"><a class="btn" href="${u}" download="QR-จ่าย-${fm(st.due)}.png">💾 บันทึกรูป QR</a>
   <small>สแกนด้วยแอปธนาคาร ยอดขึ้นเอง — ถ้าสั่งจากมือถือเครื่องนี้ ให้บันทึกรูปแล้วเลือก "สแกนจากรูป" ในแอปธนาคาร${t.mode==='deliv'?' · หรือจ่ายเงินสดกับไรเดอร์ก็ได้':t.mode==='pick'?' · หรือจ่ายที่ร้านตอนมารับ':' · หรือจ่ายที่ร้าน'}</small></div>`}
+/* ใบเสร็จให้ลูกค้าดู — ยอดจากบิลในร้านจริง (พนักงานแก้รายการ/ให้ส่วนลดแล้วก็ตรง) */
+const MODEL={table:'ทานที่โต๊ะ',pick:'สั่งมารับเอง',deliv:'ให้ร้านไปส่ง',dine:'จองทานที่ร้าน'};
+function billData(st,t){const b=st.bill,sub=b.items.reduce((a,i)=>a+i.p*i.q,0),disc=+b.disc||0,paid=b.status==='paid',tot=paid&&b.total!=null?+b.total:sub-disc;
+  const d=new Date(+(paid&&b.paidAt)||+b.openedAt||Date.now());
+  return{b,sub,disc,tot,paid,when:d.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})+' '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}),
+    head:(t.mode==='table'&&S.table?'โต๊ะ '+S.table:MODEL[t.mode]||'')+' · #'+t.id.slice(-4).toUpperCase(),pay:paid?'ชำระแล้ว · '+(b.pay==='qr'?'โอน/พร้อมเพย์':'เงินสด'):'ยังไม่ชำระ'}}
+function billSheet(st,t){const x=billData(st,t),sh=$('#sheet'),sp=S.shop;
+  sh.innerHTML=`<div class="sh rcpt"><div style="text-align:center"><h2 style="margin:0">${esc(sp.name||'')}</h2>${sp.address?`<small>${esc(sp.address)}</small><br>`:''}${sp.phone?`<small>โทร ${esc(sp.phone)}</small>`:''}</div>
+  <div class="rl mut"><span>${x.b.no?'เลขที่ '+esc(x.b.no):'ใบแจ้งรายการ'}</span><span>${esc(x.when)}</span></div><div class="rl mut"><span>${esc(x.head)}</span></div><hr>
+  ${x.b.items.map(i=>`<div class="rl"><span>${i.q} × ${esc(i.n)}${i.note?`<small> (${esc(i.note)})</small>`:''}</span><span>${fm(i.p*i.q)}</span></div>`).join('')}<hr>
+  <div class="rl"><span>รวม</span><span>${fm(x.sub)}</span></div>${x.disc?`<div class="rl"><span>ส่วนลด</span><span>-${fm(x.disc)}</span></div>`:''}
+  <div class="rl big"><span>สุทธิ</span><span>฿${fm(x.tot)}</span></div><div class="rl" style="color:${x.paid?'var(--ok)':'var(--acc)'};font-weight:700"><span>${x.pay}</span></div>
+  <div class="row" style="margin-top:14px"><button class="btn" id="bX">ปิด</button><button class="btn pri" id="bS">💾 บันทึกรูปบิล</button></div></div>`;
+  sh.hidden=false;sh.onclick=e=>{if(e.target===sh)sh.hidden=true};$('#bX').onclick=()=>sh.hidden=true;
+  $('#bS').onclick=()=>{const u=billPNG(x),a=document.createElement('a');a.href=u;a.download='บิล-'+(x.b.no||t.id.slice(-4).toUpperCase())+'.png';document.body.appendChild(a);a.click();a.remove()}}
+function billPNG(x){const W=600,P=36,F='"Noto Sans Thai","Sarabun",Tahoma,sans-serif',c=document.createElement('canvas'),g=c.getContext('2d'),sp=S.shop,rows=[];
+  const add=(l,r,o={})=>rows.push(Object.assign({l,r},o));
+  add(sp.name||'',null,{c:1,f:'bold 34px',h:48});if(sp.address)add(sp.address,null,{c:1,f:'20px',h:30,m:1});if(sp.phone)add('โทร '+sp.phone,null,{c:1,f:'20px',h:30,m:1});
+  add(x.b.no?'เลขที่ '+x.b.no:'ใบแจ้งรายการ',x.when,{f:'20px',h:40,m:1});add(x.head,null,{f:'20px',h:30,m:1});add('',null,{hr:1,h:22});
+  x.b.items.forEach(i=>{add(i.q+' × '+i.n,fm(i.p*i.q),{f:'24px',h:36});if(i.note)add('   '+i.note,null,{f:'19px',h:28,m:1})});
+  add('',null,{hr:1,h:22});add('รวม',fm(x.sub),{f:'24px',h:36});if(x.disc)add('ส่วนลด','-'+fm(x.disc),{f:'24px',h:36});
+  add('สุทธิ','฿'+fm(x.tot),{f:'bold 32px',h:50});add(x.pay,null,{f:'bold 22px',h:40,col:x.paid?'#17824a':'#d9412f'});
+  const H=P*2+rows.reduce((a,r)=>a+r.h,0);c.width=W;c.height=H;g.fillStyle='#fff';g.fillRect(0,0,W,H);let y=P;
+  rows.forEach(r=>{y+=r.h;if(r.hr){g.strokeStyle='#bbb';g.setLineDash([6,5]);g.beginPath();g.moveTo(P,y-r.h/2);g.lineTo(W-P,y-r.h/2);g.stroke();g.setLineDash([]);return}
+    g.font=r.f+' '+F;g.fillStyle=r.col||(r.m?'#666':'#111');g.textBaseline='alphabetic';
+    if(r.c){g.textAlign='center';g.fillText(r.l,W/2,y-10,W-P*2)}else{g.textAlign='left';const rw=r.r?g.measureText(r.r).width+16:0;g.fillText(r.l,P,y-10,W-P*2-rw);if(r.r){g.textAlign='right';g.fillText(r.r,W-P,y-10)}}});
+  return c.toDataURL('image/png')}
 async function vTrack(){
   const t=S.track,code=t.id.slice(-4).toUpperCase();
   let st={status:'new',why:''};try{st=await rpc('order_status',{oid:t.id})||st}catch(e){}
@@ -209,7 +237,8 @@ async function vTrack(){
   <div style="margin-top:12px">${t.lines.map(l=>`<div>${esc(l)}</div>`).join('')}</div><div class="tot"><span>รวม</span><span>฿${fm(t.total)}</span></div>
   ${st.paid?'<div class="ppb" style="color:var(--ok)"><b>✅ ร้านได้รับเงินแล้ว</b></div>':st.pp&&+st.due>0?ppBox(st,t):''}
   ${S.shop.phone?`<p>ติดต่อร้าน: <a href="tel:${esc(S.shop.phone)}">${esc(S.shop.phone)}</a></p>`:''}
-  <div class="row"><button class="btn pri" id="tNew">สั่งเพิ่ม</button></div></div>`;
+  <div class="row"><button class="btn pri" id="tNew">สั่งเพิ่ม</button>${st.bill&&st.bill.items.length?'<button class="btn" id="tBill">🧾 ดูบิล</button>':''}</div></div>`;
+  if($('#tBill'))$('#tBill').onclick=()=>billSheet(st,t);
   $('#tNew').onclick=()=>{S.track=null;LS.set('mm_track',null);clearTimeout(pollT);render()};
   clearTimeout(pollT);if(!['done','rejected'].includes(st.status))pollT=setTimeout(()=>{if(S.track)vTrack()},8000);
 }

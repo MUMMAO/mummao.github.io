@@ -67,7 +67,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fm=n=>(+n||0).toLocaleString('th-TH',{maximumFractionDigits:2});
 const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const PAL=['#F5873A','#4CC274','#F45D5D','#A57EEB','#3FB1E5','#E8BA30','#9BCC45','#EE7FB0','#2EC4B6','#FF9F68'];
-const ERR={time:'ใส่เวลาที่จะมาถึงร้าน',closed:'ร้านปิดรับออเดอร์ออนไลน์อยู่ตอนนี้',table:'ไม่พบโต๊ะนี้ ลองสแกน QR ที่โต๊ะใหม่อีกครั้ง',contact:'ใส่ชื่อและเบอร์โทรให้ครบ',addr:'ใส่ที่อยู่สำหรับจัดส่ง หรือกดปักหมุดตำแหน่ง',items:'ยังไม่มีรายการในตะกร้า',menu:'บางเมนูหมดหรือถูกปิดไปแล้ว ลองโหลดหน้าใหม่',qty:'จำนวนไม่ถูกต้อง',busy:'ร้านมีออเดอร์เยอะมาก ลองใหม่อีกสักครู่'};
+const ERR={soldout:'มีเมนูที่หมดแล้ว — กลับไปเลือกใหม่ (รีเฟรชหน้าเมนู)',time:'ใส่เวลาที่จะมาถึงร้าน',closed:'ร้านปิดรับออเดอร์ออนไลน์อยู่ตอนนี้',table:'ไม่พบโต๊ะนี้ ลองสแกน QR ที่โต๊ะใหม่อีกครั้ง',contact:'ใส่ชื่อและเบอร์โทรให้ครบ',addr:'ใส่ที่อยู่สำหรับจัดส่ง หรือกดปักหมุดตำแหน่ง',items:'ยังไม่มีรายการในตะกร้า',menu:'บางเมนูหมดหรือถูกปิดไปแล้ว ลองโหลดหน้าใหม่',qty:'จำนวนไม่ถูกต้อง',busy:'ร้านมีออเดอร์เยอะมาก ลองใหม่อีกสักครู่'};
 async function rpc(fn,body){
   const r=await fetch(CLOUD.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:CLOUD.key,Authorization:'Bearer '+CLOUD.key,'Content-Type':'application/json'},body:JSON.stringify(body||{})});
   const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(e){}
@@ -198,10 +198,12 @@ async function vTrack(){
   const t=S.track,code=t.id.slice(-4).toUpperCase();
   let st={status:'new',why:''};try{st=await rpc('order_status',{oid:t.id})||st}catch(e){}
   const tx={new:['ส่งออเดอร์แล้ว','รอร้านกดรับออเดอร์สักครู่นะครับ'],
-    accepted:t.mode==='dine'?['ร้านรับออเดอร์แล้ว','ร้านจะเริ่มทำอาหารให้ใกล้เวลาที่คุณมาถึง'+(t.time?' ('+t.time+')':'')+' แจ้งชื่อกับพนักงานเมื่อถึงร้านได้เลย']:['ร้านรับออเดอร์แล้ว',t.mode==='table'?'กำลังทำอาหาร รอที่โต๊ะได้เลย':'กำลังทำอาหาร'],
+    accepted:st.kst==='ready'?['อาหารพร้อมแล้ว',{pick:'มารับที่ร้านได้เลยครับ',deliv:'รอไรเดอร์ออกไปส่งสักครู่',table:'กำลังยกไปเสิร์ฟที่โต๊ะ',dine:'อาหารพร้อมเสิร์ฟ'}[t.mode]||'']
+      :st.kst==='cook'?['กำลังทำอาหาร',t.mode==='table'?'รอที่โต๊ะได้เลย':'ครัวกำลังทำให้อยู่ครับ']
+      :t.mode==='dine'?['ร้านรับออเดอร์แล้ว','ร้านจะเริ่มทำอาหารให้ใกล้เวลาที่คุณมาถึง'+(t.time?' ('+t.time+')':'')+' แจ้งชื่อกับพนักงานเมื่อถึงร้านได้เลย']:['ร้านรับออเดอร์แล้ว','รอคิวเข้าครัวสักครู่'],
     ready:['อาหารพร้อมแล้ว','มารับที่ร้านได้เลยครับ'],delivering:['กำลังไปส่ง','ร้านกำลังนำอาหารไปส่ง'],
     done:['เรียบร้อย','ขอบคุณที่อุดหนุนครับ'],rejected:['ร้านรับออเดอร์นี้ไม่ได้',st.why||'ขออภัยครับ ลองติดต่อร้านโดยตรง']}[st.status]||['…',''];
-  const n=STEP[st.status]??0;
+  const n=st.status==='accepted'&&st.kst==='ready'?2:STEP[st.status]??0;
   $('#main').innerHTML=`<div class="card"><small style="color:var(--mute)">ออเดอร์ #${code}</small><div class="st" style="color:${st.status==='rejected'?'var(--acc)':st.status==='new'?'inherit':'var(--ok)'}">${tx[0]}</div><div>${esc(tx[1])}</div>
   ${st.status!=='rejected'?`<div class="steps">${[0,1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`:''}
   <div style="margin-top:12px">${t.lines.map(l=>`<div>${esc(l)}</div>`).join('')}</div><div class="tot"><span>รวม</span><span>฿${fm(t.total)}</span></div>

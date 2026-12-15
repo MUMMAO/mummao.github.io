@@ -193,7 +193,7 @@ const QRC={};function qrURL(id,amt){const t=ppPayload(id,amt);if(QRC[t])return Q
 const STEP={new:0,accepted:1,ready:2,delivering:2,done:3};
 let pollT;
 function ppBox(st,t){const u=qrURL(st.pp,+st.due);if(!u)return '';return `<div class="ppb"><b>จ่ายด้วยพร้อมเพย์ ฿${fm(st.due)}</b>
-  <img src="${u}" alt="QR พร้อมเพย์ ฿${fm(st.due)}"><a class="btn" href="${u}" download="QR-จ่าย-${fm(st.due)}.png">💾 บันทึกรูป QR</a>
+  <img src="${u}" alt="QR พร้อมเพย์ ฿${fm(st.due)}"><button class="btn" type="button" data-qrsave="${fm(st.due)}">💾 บันทึกรูป QR</button>
   <small>สแกนด้วยแอปธนาคาร ยอดขึ้นเอง — ถ้าสั่งจากมือถือเครื่องนี้ ให้บันทึกรูปแล้วเลือก "สแกนจากรูป" ในแอปธนาคาร${t.mode==='deliv'?' · หรือจ่ายเงินสดกับไรเดอร์ก็ได้':t.mode==='pick'?' · หรือจ่ายที่ร้านตอนมารับ':' · หรือจ่ายที่ร้าน'}</small></div>`}
 /* ใบเสร็จให้ลูกค้าดู — ยอดจากบิลในร้านจริง (พนักงานแก้รายการ/ให้ส่วนลดแล้วก็ตรง) */
 const MODEL={table:'ทานที่โต๊ะ',pick:'สั่งมารับเอง',deliv:'ให้ร้านไปส่ง',dine:'จองทานที่ร้าน'};
@@ -209,7 +209,12 @@ function billSheet(st,t){const x=billData(st,t),sh=$('#sheet'),sp=S.shop;
   <div class="rl big"><span>สุทธิ</span><span>฿${fm(x.tot)}</span></div><div class="rl" style="color:${x.paid?'var(--ok)':'var(--acc)'};font-weight:700"><span>${x.pay}</span></div>
   <div class="row" style="margin-top:14px"><button class="btn" id="bX">ปิด</button><button class="btn pri" id="bS">💾 บันทึกรูปบิล</button></div></div>`;
   sh.hidden=false;sh.onclick=e=>{if(e.target===sh)sh.hidden=true};$('#bX').onclick=()=>sh.hidden=true;
-  $('#bS').onclick=()=>{const u=billPNG(x),a=document.createElement('a');a.href=u;a.download='บิล-'+(x.b.no||t.id.slice(-4).toUpperCase())+'.png';document.body.appendChild(a);a.click();a.remove()}}
+  const png=billPNG(x);$('#bS').onclick=()=>saveImg(png,'บิล-'+(x.b.no||t.id.slice(-4).toUpperCase())+'.png')}
+/* บันทึกรูป: iPhone/Android ใช้เมนูแชร์ (มี "บันทึกรูปภาพ") · ถ้าไม่มีให้แสดงรูปให้กดค้างเพื่อบันทึก */
+function saveImg(u,name){try{const b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);
+    const f=new File([a],name,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}}catch(e){}
+  const sh=$('#sheet');sh.innerHTML=`<div class="sh" style="text-align:center"><h2>กดค้างที่รูป แล้วเลือก "บันทึกรูปภาพ"</h2><img src="${u}" alt="${esc(name)}" style="max-width:100%;border:1px solid var(--line);border-radius:8px;-webkit-touch-callout:default"><div class="row" style="margin-top:12px"><button class="btn" id="iX">ปิด</button></div></div>`;
+  sh.hidden=false;$('#iX').onclick=()=>sh.hidden=true}
 function billPNG(x){const W=600,P=36,F='"Noto Sans Thai","Sarabun",Tahoma,sans-serif',c=document.createElement('canvas'),g=c.getContext('2d'),sp=S.shop,rows=[];
   const add=(l,r,o={})=>rows.push(Object.assign({l,r},o));
   add(sp.name||'',null,{c:1,f:'bold 34px',h:48});if(sp.address)add(sp.address,null,{c:1,f:'20px',h:30,m:1});if(sp.phone)add('โทร '+sp.phone,null,{c:1,f:'20px',h:30,m:1});
@@ -239,6 +244,7 @@ async function vTrack(){
   ${S.shop.phone?`<p>ติดต่อร้าน: <a href="tel:${esc(S.shop.phone)}">${esc(S.shop.phone)}</a></p>`:''}
   <div class="row"><button class="btn pri" id="tNew">สั่งเพิ่ม</button>${st.bill&&st.bill.items.length?'<button class="btn" id="tBill">🧾 ดูบิล</button>':''}</div></div>`;
   if($('#tBill'))$('#tBill').onclick=()=>billSheet(st,t);
+  const qs=document.querySelector('[data-qrsave]');if(qs)qs.onclick=()=>saveImg(qrURL(st.pp,+st.due),'QR-จ่าย-'+qs.dataset.qrsave+'.png');
   $('#tNew').onclick=()=>{S.track=null;LS.set('mm_track',null);clearTimeout(pollT);render()};
   clearTimeout(pollT);if(!['done','rejected'].includes(st.status))pollT=setTimeout(()=>{if(S.track)vTrack()},8000);
 }

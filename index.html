@@ -201,8 +201,10 @@ function billData(st,t){const b=st.bill,sub=b.items.reduce((a,i)=>a+i.p*i.q,0),d
   const d=new Date(+(paid&&b.paidAt)||+b.openedAt||Date.now());
   return{b,sub,disc,tot,paid,when:d.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})+' '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}),
     head:(t.mode==='table'&&S.table?'โต๊ะ '+S.table:MODEL[t.mode]||'')+' · #'+t.id.slice(-4).toUpperCase(),void:b.status==='void',pay:b.status==='void'?'บิลนี้ถูกยกเลิกแล้ว':paid?'ชำระแล้ว · '+(b.pay==='qr'?'โอน/พร้อมเพย์':'เงินสด'):'ยังไม่ชำระ'}}
-function billSheet(st,t){const x=billData(st,t),sh=$('#sheet'),sp=S.shop;
-  sh.innerHTML=`<div class="sh rcpt"><div style="text-align:center"><h2 style="margin:0">${esc(sp.name||'')}</h2>${sp.address?`<small>${esc(sp.address)}</small><br>`:''}${sp.phone?`<small>โทร ${esc(sp.phone)}</small>`:''}</div>
+async function bFontReady(){const f=S.shop.font;if(!f)return;if(!document.querySelector('link[data-bf]')){const l=document.createElement('link');l.rel='stylesheet';l.dataset.bf=f;l.href='https://fonts.googleapis.com/css2?family='+f.replace(/ /g,'+')+':wght@400;700&display=swap';document.head.appendChild(l)}
+  try{await Promise.race([Promise.all([document.fonts.load('24px "'+f+'"','กขค 123'),document.fonts.load('bold 24px "'+f+'"','กขค 123')]),new Promise(r=>setTimeout(r,3000))])}catch(e){}}
+async function billSheet(st,t){await bFontReady();const x=billData(st,t),sh=$('#sheet'),sp=S.shop;
+  sh.innerHTML=`<div class="sh rcpt" style="${sp.font?`font-family:'${esc(sp.font)}',sans-serif`:''}"><div style="text-align:center"><h2 style="margin:0">${esc(sp.name||'')}</h2>${sp.address?`<small>${esc(sp.address)}</small><br>`:''}${sp.phone?`<small>โทร ${esc(sp.phone)}</small>`:''}</div>
   <div class="rl mut"><span>${x.b.no?'เลขที่ '+esc(x.b.no):'ใบแจ้งรายการ'}</span><span>${esc(x.when)}</span></div><div class="rl mut"><span>${esc(x.head)}</span></div><hr>
   ${x.b.items.map(i=>`<div class="rl"><span>${i.q} × ${esc(i.n)}${i.note?`<small> (${esc(i.note)})</small>`:''}</span><span>${fm(i.p*i.q)}</span></div>`).join('')}<hr>
   <div class="rl"><span>รวม</span><span>${fm(x.sub)}</span></div>${x.disc?`<div class="rl"><span>ส่วนลด</span><span>-${fm(x.disc)}</span></div>`:''}
@@ -215,7 +217,7 @@ function saveImg(u,name){try{const b=atob(u.split(',')[1]),a=new Uint8Array(b.le
     const f=new File([a],name,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}}catch(e){}
   const sh=$('#sheet');sh.innerHTML=`<div class="sh" style="text-align:center"><h2>กดค้างที่รูป แล้วเลือก "บันทึกรูปภาพ"</h2><img src="${u}" alt="${esc(name)}" style="max-width:100%;border:1px solid var(--line);border-radius:8px;-webkit-touch-callout:default"><div class="row" style="margin-top:12px"><button class="btn" id="iX">ปิด</button></div></div>`;
   sh.hidden=false;$('#iX').onclick=()=>sh.hidden=true}
-function billPNG(x){const W=600,P=36,F='"Noto Sans Thai","Sarabun",Tahoma,sans-serif',c=document.createElement('canvas'),g=c.getContext('2d'),sp=S.shop,rows=[];
+function billPNG(x){const W=600,P=36,F=(S.shop.font?'"'+S.shop.font+'",':'')+'"Noto Sans Thai","Sarabun",Tahoma,sans-serif',c=document.createElement('canvas'),g=c.getContext('2d'),sp=S.shop,rows=[];
   const add=(l,r,o={})=>rows.push(Object.assign({l,r},o));
   add(sp.name||'',null,{c:1,f:'bold 34px',h:48});if(sp.address)add(sp.address,null,{c:1,f:'20px',h:30,m:1});if(sp.phone)add('โทร '+sp.phone,null,{c:1,f:'20px',h:30,m:1});
   add(x.b.no?'เลขที่ '+x.b.no:'ใบแจ้งรายการ',x.when,{f:'20px',h:40,m:1});add(x.head,null,{f:'20px',h:30,m:1});add('',null,{hr:1,h:22});

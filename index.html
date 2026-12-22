@@ -24,7 +24,7 @@ header.lg{background:#ff3131;position:static;padding:18px 22px 10px;text-align:c
 .cats{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
 .cats button{flex:none;border:1px solid var(--line);background:var(--pan);border-radius:999px;padding:6px 14px;cursor:pointer;white-space:nowrap}
 .cats .on{background:var(--dark);color:#fff;border-color:var(--dark)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-content:start}
 .it{border:0;border-radius:14px;min-height:112px;padding:12px 8px;cursor:pointer;color:#1b1b1b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;position:relative}
 .it span{font-size:19px;font-weight:700;line-height:1.25}.it b{background:rgba(255,255,255,.6);border-radius:999px;padding:1px 10px}
 .it .n{position:absolute;top:6px;right:8px;background:var(--dark);color:#fff;border-radius:999px;min-width:24px;height:24px;font-size:14px;display:grid;place-items:center;padding:0 6px}
@@ -191,7 +191,8 @@ function render(){
   const tile=m=>`<button class="it${m.img?' im':''}" style="background:${m.img?`linear-gradient(rgba(0,0,0,0) 35%,rgba(0,0,0,.75)),url('${esc(m.img)}')`:PAL[allc.indexOf(m.cat)%PAL.length]}" data-i="${esc(m.id)}">${cnt[m.id]?`<i class="n">${cnt[m.id]}</i>`:''}${m.rec?'<i class="hot rec">⭐ แนะนำ</i>':hasPop&&hot.has(m.id)?'<i class="hot">🔥 ขายดี</i>':''}<span>${esc(m.name)}</span><b>${m.groups.length?'เริ่ม ':''}฿${fm(m.price)}</b></button>`;
   const grid=()=>{const ms=list();return ms.map(tile).join('')||(S.q?`<p>ไม่พบเมนู "${esc(S.q)}"</p>`:'<p>ยังไม่มีเมนู</p>')};
   const bindGrid=()=>document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>pick(byId(b.dataset.i)));
-  {const oc=document.querySelector('.cats');if(oc)S.csx=oc.scrollLeft}
+  const y0=window.scrollY,re=!!$('.grid');{const oc=document.querySelector('.cats');if(oc)S.csx=oc.scrollLeft}
+  const fit=y=>{const g=$('.grid');g.style.minHeight=Math.max(0,Math.ceil(y+innerHeight-g.getBoundingClientRect().top-window.scrollY))+'px'};
   $('#main').className='wrap lay';
   const sideH=`<aside class="side"><div class="card"><h3>${esc(S.shop.name||'ร้าน')}</h3><div class="inf"><i>🛒</i><span>${esc(sub())}</span></div>${S.shop.hours?`<div class="inf"><i>🕒</i><span>${esc(S.shop.hours)}</span></div>`:''}${S.shop.phone?`<div class="inf"><i>📞</i><a href="tel:${esc(S.shop.phone)}">${esc(S.shop.phone)}</a></div>`:''}${S.shop.address?`<div class="inf"><i>📍</i><span>${esc(S.shop.address)}</span></div>`:''}${S.shop.note?`<div class="note" style="margin:8px 0 0">${esc(S.shop.note)}</div>`:''}</div>
     <div class="card"><h3>หมวดเมนู</h3><div class="vc"><button class="${S.cat?'':'on'}" data-c="">ทั้งหมด</button>${hasRec?`<button class="${S.cat==='__rec'?'on':''}" data-c="__rec">⭐ แนะนำ</button>`:''}${hasPop?`<button class="${S.cat==='__pop'?'on':''}" data-c="__pop">🔥 ยอดนิยม</button>`:''}${cats.map(c=>`<button class="${S.cat===c?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div></div></aside>`;
@@ -200,14 +201,17 @@ function render(){
   <div class="srch"><input id="q" type="search" placeholder="🔍 ค้นหาเมนู เช่น กะเพรา ข้าวผัด" value="${esc(S.q||'')}" autocomplete="off" enterkeyhint="search"></div>
   <div class="cats" ${S.q?'style="opacity:.4"':''}><button class="${S.cat?'':'on'}" data-c="">ทั้งหมด</button>${hasRec?`<button class="${S.cat==='__rec'?'on':''}" data-c="__rec">⭐ แนะนำ</button>`:''}${hasPop?`<button class="${S.cat==='__pop'?'on':''}" data-c="__pop">🔥 ยอดนิยม</button>`:''}${cats.map(c=>`<button class="${S.cat===c?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
   <div class="grid">${grid()}</div></div><aside class="cartp" id="cartp"></aside>`;
-  {const nc=document.querySelector('.cats');if(nc){nc.scrollLeft=S.csx||0;const on=nc.querySelector('.on');if(on){const l=on.offsetLeft-nc.offsetLeft,r=l+on.offsetWidth;if(l<nc.scrollLeft)nc.scrollLeft=l-12;else if(r>nc.scrollLeft+nc.clientWidth)nc.scrollLeft=r-nc.clientWidth+12}}}
-  document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{S.cat=b.dataset.c;S.q='';render()});
+  const chip=()=>{const nc=document.querySelector('.cats');if(nc){const on=nc.querySelector('.on');if(on){const l=on.offsetLeft-nc.offsetLeft,r=l+on.offsetWidth;if(l<nc.scrollLeft)nc.scrollLeft=l-12;else if(r>nc.scrollLeft+nc.clientWidth)nc.scrollLeft=r-nc.clientWidth+12}}};
+  {const nc=document.querySelector('.cats');if(nc)nc.scrollLeft=S.csx||0;chip()}
+  /* เปลี่ยนหมวด: วาดเฉพาะรายการเมนู ไม่สร้างหน้าใหม่ หน้าจึงไม่เด้ง */
+  document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{S.cat=b.dataset.c;S.q='';$('#q').value='';$('.cats').style.opacity='';document.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('on',x.dataset.c===S.cat));fit(window.scrollY);$('.grid').innerHTML=grid();bindGrid();chip()});
   bindGrid();
   const qi=$('#q');qi.oninput=()=>{S.q=qi.value.trim();$('.grid').innerHTML=grid();$('.cats').style.opacity=S.q?.4:'';bindGrid()};
   qi.onkeydown=e=>{if(e.key==='Enter')qi.blur()};
   const ch=$('#chM');if(ch)ch.onclick=()=>{S.mode='';save();render()};
   bindSide();
   const n=cartN();$('#bar').hidden=!n;$('#barN').textContent='ดูตะกร้า · '+n+' รายการ';$('#barT').textContent='฿'+fm(cartT());
+  if(re&&y0){fit(y0);window.scrollTo(0,y0)}
 }
 $('#barB').onclick=()=>cartSheet();
 function add(m,o,q,n){const key=JSON.stringify(o);const ex=S.cart.find(c=>c.m===m.id&&JSON.stringify(c.o)===key&&(c.n||'')===n);if(ex)ex.q+=q;else S.cart.push({m:m.id,o,q,n});save();render();if(!matchMedia('(min-width:1100px)').matches||!$('#cartp'))toast('ใส่ตะกร้าแล้ว')}

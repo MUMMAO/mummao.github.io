@@ -91,6 +91,22 @@ input,textarea{width:100%;border:1px solid var(--line);border-radius:10px;paddin
 .cartp .go{width:100%;margin-top:6px;font-size:17px;font-weight:700;min-height:52px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style id="xmasCss">
+.xmas header.lg{position:relative;overflow:hidden;padding:36px 22px 30px;background:linear-gradient(180deg,#d81f26,#ff3131)}
+.xmas header.lg>h1,.xmas header.lg>small{position:relative;z-index:2}
+.xmas header.lg small{background:#0f6b3a}
+.xmas .xl{position:absolute;left:0;top:0;width:100%;height:32px;z-index:3;pointer-events:none}
+.xmas .xd{position:absolute;left:0;bottom:-1px;width:100%;height:22px;z-index:1;pointer-events:none}
+.xmas .xl circle{animation:xtw 1.8s ease-in-out infinite alternate}.xmas .xl circle:nth-of-type(even){animation-delay:-.9s}
+@keyframes xtw{from{opacity:.45}to{opacity:1}}
+.xsnow{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:4}
+.xsnow i{position:absolute;top:-12px;border-radius:50%;background:#fff;box-shadow:0 0 3px rgba(60,90,130,.55);animation:xfall linear infinite}
+@keyframes xfall{to{transform:translate(24px,105vh)}}
+.xmas .cats .on,.xmas .vc .on,.xmas .vc .on:hover{background:#0f6b3a;border-color:#0f6b3a;color:#fff}
+.xmas .bnr{background:linear-gradient(120deg,#0b5530,#178a4c)}
+.xgreet{margin:0 0 10px;padding:10px 14px;border-radius:14px;background:#e6f4ea;color:#0b5530;font-weight:700;text-align:center}
+@media (prefers-reduced-motion:reduce){.xsnow{display:none}.xmas .xl circle{animation:none}}
+</style>
 </head>
 <body>
 <header><h1 id="hName">กำลังโหลด…</h1><small id="hSub"></small></header>
@@ -137,7 +153,8 @@ async function load(){
   render();
 }
 function sub(){return S.mode==='table'?'สั่งที่โต๊ะ '+S.table:S.mode==='pick'?'สั่งแล้วมารับเองที่ร้าน':S.mode==='deliv'?'ให้ร้านไปส่ง':S.mode==='dine'?'สั่งล่วงหน้า ทานที่ร้าน':''}
-function bannerH(){const b=S.shop||{};if(!b.banner&&!b.bimg)return '';return `<div class="bnr">${b.bimg?`<img src="${esc(b.bimg)}" alt="">`:''}${b.banner?`<p>${esc(b.banner)}</p>`:''}</div>`}
+function bannerH(){return (document.documentElement.classList.contains('xmas')?'<div class="xgreet">🎄 Merry Christmas · สุขสันต์วันคริสต์มาส 🎁</div>':'')+bannerB()}
+function bannerB(){const b=S.shop||{};if(!b.banner&&!b.bimg)return '';return `<div class="bnr">${b.bimg?`<img src="${esc(b.bimg)}" alt="">`:''}${b.banner?`<p>${esc(b.banner)}</p>`:''}</div>`}
 function bindSide(){const p=$('#cartp');if(!p)return;
   p.innerHTML=`<div class="card"><h3>ตะกร้า${cartN()?' · '+cartN()+' รายการ':''}</h3>${S.cart.length?S.cart.map((c,x)=>{const l=lineOf(c);return l?`<div class="li"><div style="flex:1"><div>${esc(l.name)}</div>${c.n?`<small>${esc(c.n)}</small><br>`:''}<small>฿${fm(l.price*c.q)}</small></div><div class="qty"><button data-sd="${x}" aria-label="ลด">−</button><b>${c.q}</b><button data-su="${x}" aria-label="เพิ่ม">+</button></div></div>`:''}).join('')+`<div class="tot"><span>รวม</span><span>฿${fm(cartT())}</span></div><button class="btn pri go" id="cpGo">ยืนยันและส่งออเดอร์</button>`:'<div class="emp">ยังไม่มีรายการ<br>แตะเมนูทางซ้ายเพื่อเพิ่ม</div>'}</div>`;
   p.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>{const c=S.cart[+b.dataset.sd];c.q--;if(c.q<=0)S.cart.splice(+b.dataset.sd,1);save();render()});
@@ -349,6 +366,15 @@ async function vTrack(){
   clearTimeout(pollT);if(!['done','rejected'].includes(st.status))pollT=setTimeout(()=>{if(S.track)vTrack()},(st.chat||[]).length?5000:8000);
 }
 function beepS(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.18)}catch(e){}if(navigator.vibrate)navigator.vibrate(120)}
+// ธีมคริสต์มาส: เปิดเอง 1–31 ธ.ค. (ดูตัวอย่าง ?xmas=1 · ปิด ?xmas=0)
+(()=>{const q=new URLSearchParams(location.search).get('xmas');if(q==='0'||(q!=='1'&&new Date().getMonth()!==11))return;
+  document.documentElement.classList.add('xmas');const h=document.querySelector('header');
+  const C=['#ffd23f','#35d07f','#7cc8ff','#ffffff'];let b='',w='M0 4';
+  for(let i=0;i<60;i++){const x=i*50;w+=` Q${x+25} 22 ${x+50} 4`;b+=`<circle cx="${x+25}" cy="19" r="5.5" fill="${C[i%4]}"/>`}
+  h.insertAdjacentHTML('afterbegin',`<svg class="xl" aria-hidden="true"><path d="${w}" fill="none" stroke="#0b5530" stroke-width="2.5"/>${b}</svg><svg class="xd" viewBox="0 0 400 22" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12 Q35 0 75 10 T160 9 T245 11 T325 7 T400 12 V22 H0Z" fill="#f3f4f6"/></svg>`);
+  const s=document.createElement('div');s.className='xsnow';s.setAttribute('aria-hidden','true');
+  for(let i=0;i<22;i++){const z=3+Math.random()*5,t=9+Math.random()*9;s.insertAdjacentHTML('beforeend',`<i style="left:${Math.random()*100}%;width:${z}px;height:${z}px;opacity:${.5+Math.random()*.4};animation-duration:${t}s;animation-delay:-${Math.random()*t}s"></i>`)}
+  document.body.appendChild(s)})();
 load();
 </script>
 </body>

@@ -17,7 +17,8 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif;padding-bottom:96px}
 button,input,textarea{font:inherit;color:inherit}
 header{background:var(--dark);color:#fff;padding:14px 16px 12px;position:sticky;top:0;z-index:5}
-header h1{margin:0;font-size:22px;line-height:1.2}header small{color:#c9ced6}
+header h1{margin:0;font-size:22px;line-height:1.2}
+.hlogo{display:block;height:44px;width:auto;margin:2px 0 4px}header small{color:#c9ced6}
 .wrap{max-width:760px;margin:0 auto;padding:12px}
 .cats{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
 .cats button{flex:none;border:1px solid var(--line);background:var(--pan);border-radius:999px;padding:6px 14px;cursor:pointer;white-space:nowrap}
@@ -103,6 +104,7 @@ const fm=n=>(+n||0).toLocaleString('th-TH',{maximumFractionDigits:2});
 const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const PAL=['#F5873A','#4CC274','#F45D5D','#A57EEB','#3FB1E5','#E8BA30','#9BCC45','#EE7FB0','#2EC4B6','#FF9F68'];
 const ERR={dup:'สลิปนี้เคยถูกใช้กับออเดอร์อื่นแล้ว — กรุณาตรวจสอบ',many:'ส่งสลิปหลายครั้งเกินไป กรุณาโทรหาร้าน',path:'ส่งสลิปไม่สำเร็จ ลองใหม่อีกครั้ง',state:'ออเดอร์นี้แนบสลิปไม่ได้แล้ว',soldout:'มีเมนูหรือตัวเลือกที่หมดแล้ว — กลับไปเลือกใหม่ (รีเฟรชหน้าเมนู)',time:'ใส่เวลาที่จะมาถึงร้าน',closed:'ร้านปิดรับออเดอร์ออนไลน์อยู่ตอนนี้',table:'ไม่พบโต๊ะนี้ ลองสแกน QR ที่โต๊ะใหม่อีกครั้ง',contact:'ใส่ชื่อและเบอร์โทรให้ครบ',addr:'ใส่ที่อยู่สำหรับจัดส่ง หรือกดปักหมุดตำแหน่ง',items:'ยังไม่มีรายการในตะกร้า',menu:'บางเมนูหมดหรือถูกปิดไปแล้ว ลองโหลดหน้าใหม่',qty:'จำนวนไม่ถูกต้อง',busy:'ร้านมีออเดอร์เยอะมาก ลองใหม่อีกสักครู่'};
+const LOGO='logo.png';
 async function rpc(fn,body){
   const r=await fetch(CLOUD.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:CLOUD.key,Authorization:'Bearer '+CLOUD.key,'Content-Type':'application/json'},body:JSON.stringify(body||{})});
   const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(e){}
@@ -127,7 +129,7 @@ async function load(){
   try{const d=await rpc('online_menu');S.shop=d.shop||{};S.menu=(d.menu||[]).map(m=>m.sub?Object.assign(m,{cat:m.sub}):m);S.pop=(d.popular||[]).filter(id=>S.menu.some(m=>m.id===id));}
   catch(e){$('#hName').textContent='สั่งอาหารออนไลน์';$('#main').innerHTML=`<div class="card"><p class="err">${esc(e.message)}</p><button class="btn" onclick="location.reload()">ลองใหม่</button></div>`;return}
   S.cart=S.cart.filter(c=>byId(c.m));
-  $('#hName').textContent=S.shop.name||'ร้านอาหาร';document.title='สั่งอาหาร · '+(S.shop.name||'');
+  $('#hName').innerHTML=`<img class="hlogo" src="${LOGO}" alt="${esc(S.shop.name||'มุมเมาบาร์')}">`;document.title='สั่งอาหาร · '+(S.shop.name||'');
   if(S.mode==='table'&&!(S.shop.tables||[]).includes(S.table)){S.mode='';S.table=''}
   if(S.mode==='pick'&&!S.shop.pick||S.mode==='deliv'&&!S.shop.deliv||S.mode==='dine'&&!S.shop.dine)S.mode='';
   const tr=LS.get('mm_track',null);if(tr&&Date.now()-tr.at<6*3600e3&&!P.get('new'))S.track=tr;

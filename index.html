@@ -21,6 +21,7 @@ header h1{margin:0;font-size:22px;line-height:1.2}
 header.lg{background:#ff3131;position:static;padding:18px 22px 10px;text-align:center}header.lg small{display:inline-block;color:#fff;font-size:19px;font-weight:700;background:rgba(0,0,0,.2);padding:5px 16px;border-radius:999px;margin-top:4px}
 .hlogo{display:block;width:100%;max-width:560px;height:auto;margin:0 auto 4px}header small{color:#c9ced6}
 .wrap{max-width:760px;margin:0 auto;padding:12px}
+#shops{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:12px 12px 0}#shops[hidden]{display:none}#shops small{flex-basis:100%;text-align:center;color:var(--mute);font-size:15px}#shops a{display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:8px 20px;border-radius:14px;border:2px solid var(--line);background:var(--pan);color:inherit;text-decoration:none;font-weight:700;font-size:17px}#shops .on{border-color:var(--acc);color:var(--acc)}#shops i{font-style:normal;font-size:13px;background:#ffd23f;color:#3a2300;border-radius:99px;padding:1px 8px}header.lg small:empty{display:none}.hname{font-size:34px;font-weight:800;color:#fff;line-height:1.25}
 .cats{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
 .cats button{flex:none;border:1px solid var(--line);background:var(--pan);border-radius:999px;padding:6px 14px;cursor:pointer;white-space:nowrap}
 .cats .on{background:var(--dark);color:#fff;border-color:var(--dark)}
@@ -120,18 +121,30 @@ input,textarea{width:100%;border:1px solid var(--line);border-radius:10px;paddin
 </head>
 <body>
 <header><h1 id="hName">กำลังโหลด…</h1><small id="hSub"></small></header>
+<nav id="shops" aria-label="เลือกร้าน" hidden></nav>
 <main class="wrap" id="main"></main>
 <div class="bar" id="bar" hidden><button id="barB"><span id="barN"></span><span id="barT"></span></button></div>
 <div id="sheet" hidden></div>
 <script>
-const CLOUD={url:'https://cxehifcnerpgdbsopgxs.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN4ZWhpZmNuZXJwZ2Ric29wZ3hzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MjgwNjMsImV4cCI6MjExMjMwNDA2M30.QTYQtXaUDL5LX0O4ZwFd042rkVsifS19rJd1AgY8c0c'};
+/* ร้านในหน้านี้: ร้านแรกคือร้านหลัก · ร้านอื่นขึ้นแถบเลือกเองเมื่อเปิดรับออเดอร์และมีเมนูแล้ว */
+const SHOPS=[{id:'',name:'มุมเมาบาร์',logo:'logo.png'},{id:'s2',name:'ร้านที่ 2',url:'https://wfyprqennqhzlynpnvld.supabase.co',key:'sb_publishable__xVYL9Iita-aMLiHhIgvBA_E6IsxznL'}];
+const SID=(v=>SHOPS.some(s=>s.id===v)?v:'')(new URLSearchParams(location.search).get('s')||''),SHOP=SHOPS.find(s=>s.id===SID),SK=(k,id=SID)=>id?k+'_'+id:k;
+SHOPS[0].cloud={url:'https://cxehifcnerpgdbsopgxs.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN4ZWhpZmNuZXJwZ2Ric29wZ3hzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MjgwNjMsImV4cCI6MjExMjMwNDA2M30.QTYQtXaUDL5LX0O4ZwFd042rkVsifS19rJd1AgY8c0c'};
+for(const s of SHOPS)if(s.url)s.cloud={url:s.url,key:s.key};
+const CLOUD=SHOP.cloud;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fm=n=>(+n||0).toLocaleString('th-TH',{maximumFractionDigits:2});
 const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const PAL=['#F5873A','#4CC274','#F45D5D','#A57EEB','#3FB1E5','#E8BA30','#9BCC45','#EE7FB0','#2EC4B6','#FF9F68'];
 const ERR={dup:'สลิปนี้เคยถูกใช้กับออเดอร์อื่นแล้ว — กรุณาตรวจสอบ',many:'ส่งสลิปหลายครั้งเกินไป กรุณาโทรหาร้าน',path:'ส่งสลิปไม่สำเร็จ ลองใหม่อีกครั้ง',state:'ออเดอร์นี้แนบสลิปไม่ได้แล้ว',soldout:'มีเมนูหรือตัวเลือกที่หมดแล้ว — กลับไปเลือกใหม่ (รีเฟรชหน้าเมนู)',time:'ใส่เวลาที่จะมาถึงร้าน',closed:'ร้านปิดรับออเดอร์ออนไลน์อยู่ตอนนี้',table:'ไม่พบโต๊ะนี้ ลองสแกน QR ที่โต๊ะใหม่อีกครั้ง',contact:'ใส่ชื่อและเบอร์โทรให้ครบ',addr:'ใส่ที่อยู่สำหรับจัดส่ง หรือกดปักหมุดตำแหน่ง',items:'ยังไม่มีรายการในตะกร้า',menu:'บางเมนูหมดหรือถูกปิดไปแล้ว ลองโหลดหน้าใหม่',qty:'จำนวนไม่ถูกต้อง',busy:'ร้านมีออเดอร์เยอะมาก ลองใหม่อีกสักครู่'};
-const LOGO='logo.png';
+/* แถบเลือกร้าน */
+const shopHref=id=>{let t='';try{t=sessionStorage.getItem('mm_t_'+id)||''}catch(e){}const q=new URLSearchParams();if(id)q.set('s',id);if(t)q.set('t',t);const x=q.toString();return location.pathname+(x?'?'+x:'')};
+async function shopBar(){const el=$('#shops');const on=await Promise.all(SHOPS.map(async s=>{const tr=LS.get(SK('mm_track',s.id),null),act=!!tr&&Date.now()-tr.at<6*3600e3;if(s.id===SID)return {...s,name:(S.shop&&S.shop.name)||s.name,act};
+    try{const r=await fetch(s.cloud.url+'/rest/v1/rpc/online_menu',{method:'POST',headers:{apikey:s.cloud.key,Authorization:'Bearer '+s.cloud.key,'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(8000)});const d=await r.json();
+      return d.shop&&(act||(d.shop.online&&(d.menu||[]).length))?{...s,name:d.shop.name||s.name,act}:null}catch(e){return null}}));
+  const L=on.filter(Boolean);el.hidden=L.length<2;if(L.length<2)return;
+  el.innerHTML='<small>เลือกร้าน</small>'+L.map(s=>`<a href="${esc(shopHref(s.id))}" class="${s.id===SID?'on':''}"${s.id===SID?' aria-current="page"':''}>${esc(s.name)}${s.act&&s.id!==SID?'<i>มีออเดอร์</i>':''}</a>`).join('')}
 async function rpc(fn,body){
   const r=await fetch(CLOUD.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:CLOUD.key,Authorization:'Bearer '+CLOUD.key,'Content-Type':'application/json'},body:JSON.stringify(body||{})});
   const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(e){}
@@ -139,9 +152,10 @@ async function rpc(fn,body){
   return j;
 }
 const P=new URLSearchParams(location.search);
-const S={shop:null,menu:[],cat:'',cart:LS.get('mm_cart',[]),mode:P.get('t')?'table':(LS.get('mm_mode','')||''),table:P.get('t')||'',info:LS.get('mm_info',{}),track:null};
+const S={shop:null,menu:[],cat:'',cart:LS.get(SK('mm_cart'),[]),mode:P.get('t')?'table':(LS.get(SK('mm_mode'),'')||''),table:P.get('t')||'',info:LS.get('mm_info',{}),track:null};
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
-function save(){LS.set('mm_cart',S.cart);LS.set('mm_mode',S.mode==='table'?'':S.mode)}
+if(P.get('t'))try{sessionStorage.setItem('mm_t_'+SID,P.get('t'))}catch(e){}
+function save(){LS.set(SK('mm_cart'),S.cart);LS.set(SK('mm_mode'),S.mode==='table'?'':S.mode)}
 const byId=id=>S.menu.find(m=>m.id===id);
 function lineOf(c){const m=byId(c.m);if(!m)return null;let p=+m.price;const one=[],cnt=new Map();
   (c.o||[]).forEach(([g,o])=>{const G=m.groups[g],O=G&&G.opts[o];if(!O)return;p+=+O.p||0;if(G.multi)cnt.set(O.n,(cnt.get(O.n)||0)+1);else one.push(O.n)});
@@ -156,10 +170,10 @@ async function load(){
   try{const d=await rpc('online_menu');S.shop=d.shop||{};S.menu=(d.menu||[]).map(m=>m.sub?Object.assign(m,{cat:m.sub}):m);S.pop=(d.popular||[]).filter(id=>S.menu.some(m=>m.id===id));}
   catch(e){$('#hName').textContent='สั่งอาหารออนไลน์';$('#main').innerHTML=`<div class="card"><p class="err">${esc(e.message)}</p><button class="btn" onclick="location.reload()">ลองใหม่</button></div>`;return}
   S.cart=S.cart.filter(c=>byId(c.m));
-  document.querySelector('header').classList.add('lg');$('#hName').innerHTML=`<img class="hlogo" src="${LOGO}" width="1000" height="236" alt="${esc(S.shop.name||'มุมเมาบาร์')}">`;document.title='สั่งอาหาร · '+(S.shop.name||'');
+  document.querySelector('header').classList.add('lg');$('#hName').innerHTML=`${SHOP.logo?`<img class="hlogo" src="${SHOP.logo}" width="1000" height="236" alt="${esc(S.shop.name||SHOP.name)}">`:`<span class="hname">${esc(S.shop.name||SHOP.name)}</span>`}`;document.title='สั่งอาหาร · '+(S.shop.name||'');
   if(S.mode==='table'&&!(S.shop.tables||[]).includes(S.table)){S.mode='';S.table=''}
   if(S.mode==='pick'&&!S.shop.pick||S.mode==='deliv'&&!S.shop.deliv||S.mode==='dine'&&!S.shop.dine)S.mode='';
-  const tr=LS.get('mm_track',null);if(tr&&Date.now()-tr.at<6*3600e3&&!P.get('new'))S.track=tr;
+  const tr=LS.get(SK('mm_track'),null);if(tr&&Date.now()-tr.at<6*3600e3&&!P.get('new'))S.track=tr;
   render();
 }
 function sub(){return S.mode==='table'?'สั่งที่โต๊ะ '+S.table:S.mode==='pick'?'สั่งแล้วมารับเองที่ร้าน':S.mode==='deliv'?'ให้ร้านไปส่ง':S.mode==='dine'?'สั่งล่วงหน้า ทานที่ร้าน':''}
@@ -270,7 +284,7 @@ function cartSheet(){
     B.disabled=true;B.textContent='กำลังส่ง…';E.textContent='';
     try{
       const r=await rpc('place_order',{o:{type:S.mode,table:S.table,name:I.name,phone:I.phone,addr:S.mode==='deliv'?I.addr:'',map:S.mode==='deliv'?(I.map||''):'',time:g('fT'),pax:S.mode==='dine'?I.pax:0,note:g('fX'),items:S.cart}});
-      S.track={id:r.id,at:Date.now(),mode:S.mode,table:S.table,time:g('fT'),total:cartT(),lines:S.cart.map(c=>{const l=lineOf(c);return c.q+' × '+l.name})};LS.set('mm_track',S.track);
+      S.track={id:r.id,at:Date.now(),mode:S.mode,table:S.table,time:g('fT'),total:cartT(),lines:S.cart.map(c=>{const l=lineOf(c);return c.q+' × '+l.name})};LS.set(SK('mm_track'),S.track);
       S.cart=[];save();close();render();
     }catch(e){E.textContent=e.message;B.disabled=false;B.textContent='ส่งออเดอร์ ฿'+fm(cartT())}
   }
@@ -376,7 +390,7 @@ async function vTrack(){
   if($('#tBill'))$('#tBill').onclick=()=>billSheet(st,t);
   document.querySelectorAll('[data-slip]').forEach(b=>b.onclick=()=>{let f=$('#slipF');if(!f){f=document.createElement('input');f.type='file';f.accept='image/*';f.id='slipF';f.hidden=true;f.onchange=()=>{const x=f.files[0];f.value='';slipSend(x)};document.body.appendChild(f)}f.click()});
   const qs=document.querySelector('[data-qrsave]');if(qs)qs.onclick=()=>saveImg(qrURL(st.pp,+st.due),'QR-จ่าย-'+qs.dataset.qrsave+'.png');
-  $('#tNew').onclick=()=>{S.track=null;S.chatN=0;S.chatDraft='';LS.set('mm_track',null);clearTimeout(pollT);render()};}
+  $('#tNew').onclick=()=>{S.track=null;S.chatN=0;S.chatDraft='';LS.set(SK('mm_track'),null);clearTimeout(pollT);render()};}
   clearTimeout(pollT);if(!['done','rejected'].includes(st.status))pollT=setTimeout(()=>{if(S.track)vTrack()},(st.chat||[]).length?5000:8000);
 }
 function beepS(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.18)}catch(e){}if(navigator.vibrate)navigator.vibrate(120)}
@@ -391,7 +405,7 @@ function beepS(){try{const a=new (window.AudioContext||window.webkitAudioContext
   const s=document.createElement('div');s.className='xsnow';s.setAttribute('aria-hidden','true');
   for(let i=0;i<22;i++){const z=3+Math.random()*5,t=9+Math.random()*9;s.insertAdjacentHTML('beforeend',`<i style="left:${Math.random()*100}%;width:${z}px;height:${z}px;${ny?'background:'+['#ff3131','#ffb300','#2fb56a','#3f9be8','#e85aa8'][i%5]+';':''}opacity:${.5+Math.random()*.4};animation-duration:${t}s;animation-delay:-${Math.random()*t}s"></i>`)}
   document.body.appendChild(s)})();
-load();
+load().finally(shopBar);
 </script>
 </body>
 </html>

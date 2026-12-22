@@ -105,7 +105,17 @@ input,textarea{width:100%;border:1px solid var(--line);border-radius:10px;paddin
 .xmas .cats .on,.xmas .vc .on,.xmas .vc .on:hover{background:#0f6b3a;border-color:#0f6b3a;color:#fff}
 .xmas .bnr{background:linear-gradient(120deg,#0b5530,#178a4c)}
 .xgreet{margin:0 0 10px;padding:10px 14px;border-radius:14px;background:#e6f4ea;color:#0b5530;font-weight:700;text-align:center}
-@media (prefers-reduced-motion:reduce){.xsnow{display:none}.xmas .xl circle{animation:none}}
+.ny header.lg{background:linear-gradient(180deg,#a30f18,#ff3131)}
+.ny header.lg small{background:#ffd23f;color:#4a2c00}
+.ny .xl path{stroke:#ffd23f}
+.ny .cats .on,.ny .vc .on,.ny .vc .on:hover{background:#ffd23f;border-color:#e0ac00;color:#3a2300}
+.ny .bnr{background:linear-gradient(120deg,#8a5a00,#c98a00)}
+.ny .xgreet{background:#fff3cd;color:#6b4300;font-size:18px}
+.ny .xsnow i{border-radius:2px;box-shadow:none;animation-name:xconf}
+@keyframes xconf{to{transform:translate(30px,105vh) rotate(720deg)}}
+.xfw{position:absolute;width:90px;height:90px;z-index:1;pointer-events:none;opacity:0;animation:xboom 3.2s ease-out infinite}
+@keyframes xboom{0%{transform:scale(.1);opacity:0}15%{opacity:.95}60%{transform:scale(1);opacity:.7}85%,100%{transform:scale(1.1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.xsnow,.xfw{display:none}.xmas .xl circle{animation:none}}
 </style>
 </head>
 <body>
@@ -153,7 +163,7 @@ async function load(){
   render();
 }
 function sub(){return S.mode==='table'?'สั่งที่โต๊ะ '+S.table:S.mode==='pick'?'สั่งแล้วมารับเองที่ร้าน':S.mode==='deliv'?'ให้ร้านไปส่ง':S.mode==='dine'?'สั่งล่วงหน้า ทานที่ร้าน':''}
-function bannerH(){return (document.documentElement.classList.contains('xmas')?'<div class="xgreet">🎄 Merry Christmas · สุขสันต์วันคริสต์มาส 🎁</div>':'')+bannerB()}
+function bannerH(){return (document.documentElement.classList.contains('ny')?`<div class="xgreet">🎆 สวัสดีปีใหม่ ${new Date().getFullYear()+543+(new Date().getMonth()===11?1:0)} 🎉</div>`:document.documentElement.classList.contains('xmas')?'<div class="xgreet">🎄 Merry Christmas · สุขสันต์วันคริสต์มาส 🎁</div>':'')+bannerB()}
 function bannerB(){const b=S.shop||{};if(!b.banner&&!b.bimg)return '';return `<div class="bnr">${b.bimg?`<img src="${esc(b.bimg)}" alt="">`:''}${b.banner?`<p>${esc(b.banner)}</p>`:''}</div>`}
 function bindSide(){const p=$('#cartp');if(!p)return;
   p.innerHTML=`<div class="card"><h3>ตะกร้า${cartN()?' · '+cartN()+' รายการ':''}</h3>${S.cart.length?S.cart.map((c,x)=>{const l=lineOf(c);return l?`<div class="li"><div style="flex:1"><div>${esc(l.name)}</div>${c.n?`<small>${esc(c.n)}</small><br>`:''}<small>฿${fm(l.price*c.q)}</small></div><div class="qty"><button data-sd="${x}" aria-label="ลด">−</button><b>${c.q}</b><button data-su="${x}" aria-label="เพิ่ม">+</button></div></div>`:''}).join('')+`<div class="tot"><span>รวม</span><span>฿${fm(cartT())}</span></div><button class="btn pri go" id="cpGo">ยืนยันและส่งออเดอร์</button>`:'<div class="emp">ยังไม่มีรายการ<br>แตะเมนูทางซ้ายเพื่อเพิ่ม</div>'}</div>`;
@@ -366,14 +376,16 @@ async function vTrack(){
   clearTimeout(pollT);if(!['done','rejected'].includes(st.status))pollT=setTimeout(()=>{if(S.track)vTrack()},(st.chat||[]).length?5000:8000);
 }
 function beepS(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.18)}catch(e){}if(navigator.vibrate)navigator.vibrate(120)}
-// ธีมคริสต์มาส: เปิดเอง 1–31 ธ.ค. (ดูตัวอย่าง ?xmas=1 · ปิด ?xmas=0)
-(()=>{const q=new URLSearchParams(location.search).get('xmas');if(q==='0'||(q!=='1'&&new Date().getMonth()!==11))return;
-  document.documentElement.classList.add('xmas');const h=document.querySelector('header');
-  const C=['#ffd23f','#35d07f','#7cc8ff','#ffffff'];let b='',w='M0 4';
+// ธีมเทศกาล: คริสต์มาส 1–25 ธ.ค. · ปีใหม่ 26 ธ.ค.–5 ม.ค. (ดูตัวอย่าง ?xmas=1 / ?ny=1 · ปิด ?xmas=0)
+(()=>{const Q=new URLSearchParams(location.search),q=Q.get('xmas'),D=new Date(),mo=D.getMonth(),dd=D.getDate();
+  const ny=Q.get('ny')==='1'||(q!=='1'&&((mo===11&&dd>=26)||(mo===0&&dd<=5)));if(q==='0'||(!ny&&q!=='1'&&mo!==11))return;
+  document.documentElement.classList.add('xmas');if(ny)document.documentElement.classList.add('ny');const h=document.querySelector('header');
+  const C=ny?['#ffd23f','#ffffff','#ffb300','#fff0b3']:['#ffd23f','#35d07f','#7cc8ff','#ffffff'];let b='',w='M0 4';
   for(let i=0;i<60;i++){const x=i*50;w+=` Q${x+25} 22 ${x+50} 4`;b+=`<circle cx="${x+25}" cy="19" r="5.5" fill="${C[i%4]}"/>`}
   h.insertAdjacentHTML('afterbegin',`<svg class="xl" aria-hidden="true"><path d="${w}" fill="none" stroke="#0b5530" stroke-width="2.5"/>${b}</svg><svg class="xd" viewBox="0 0 400 22" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12 Q35 0 75 10 T160 9 T245 11 T325 7 T400 12 V22 H0Z" fill="#f3f4f6"/></svg>`);
+  if(ny)[[2,18,0],[80,8,1.1],[14,58,2],[70,56,.5]].forEach(([l,p,d],n)=>{let r='';for(let a=0;a<12;a++)r+=`<path d="M50 34V8" transform="rotate(${a*30} 50 50)"/>`;h.insertAdjacentHTML('beforeend',`<svg class="xfw" viewBox="0 0 100 100" style="left:${l}%;top:${p}%;animation-delay:${d}s" fill="none" stroke="${n%2?'#ffffff':'#ffd23f'}" stroke-width="4" stroke-linecap="round" aria-hidden="true">${r}</svg>`)});
   const s=document.createElement('div');s.className='xsnow';s.setAttribute('aria-hidden','true');
-  for(let i=0;i<22;i++){const z=3+Math.random()*5,t=9+Math.random()*9;s.insertAdjacentHTML('beforeend',`<i style="left:${Math.random()*100}%;width:${z}px;height:${z}px;opacity:${.5+Math.random()*.4};animation-duration:${t}s;animation-delay:-${Math.random()*t}s"></i>`)}
+  for(let i=0;i<22;i++){const z=3+Math.random()*5,t=9+Math.random()*9;s.insertAdjacentHTML('beforeend',`<i style="left:${Math.random()*100}%;width:${z}px;height:${z}px;${ny?'background:'+['#ff3131','#ffb300','#2fb56a','#3f9be8','#e85aa8'][i%5]+';':''}opacity:${.5+Math.random()*.4};animation-duration:${t}s;animation-delay:-${Math.random()*t}s"></i>`)}
   document.body.appendChild(s)})();
 load();
 </script>

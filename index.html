@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}</style>
 <script>(()=>{const s=e=>e.preventDefault();document.addEventListener("gesturestart",s,{passive:false});document.addEventListener("gesturechange",s,{passive:false});document.addEventListener("touchmove",e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false})})()</script>
-<meta name="theme-color" content="#1d1f22">
+<meta name="theme-color" content="#ff3131">
 <link rel="icon" href="https://tlktskk.github.io/mmpos/icon-192.png">
 <link rel="apple-touch-icon" href="https://tlktskk.github.io/mmpos/apple-touch-icon.png">
 <title>สั่งอาหารออนไลน์</title>
@@ -18,7 +18,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans
 button,input,textarea{font:inherit;color:inherit}
 header{background:var(--dark);color:#fff;padding:14px 16px 12px;position:sticky;top:0;z-index:5}
 header h1{margin:0;font-size:22px;line-height:1.2}
-.hlogo{display:block;height:44px;width:auto;margin:2px 0 4px}header small{color:#c9ced6}
+header.lg{background:#ff3131;position:static;padding:18px 22px 10px;text-align:center}header.lg small{color:#fff;opacity:.92;font-size:14px}
+.hlogo{display:block;width:100%;max-width:560px;height:auto;margin:0 auto 4px}header small{color:#c9ced6}
 .wrap{max-width:760px;margin:0 auto;padding:12px}
 .cats{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
 .cats button{flex:none;border:1px solid var(--line);background:var(--pan);border-radius:999px;padding:6px 14px;cursor:pointer;white-space:nowrap}
@@ -129,7 +130,7 @@ async function load(){
   try{const d=await rpc('online_menu');S.shop=d.shop||{};S.menu=(d.menu||[]).map(m=>m.sub?Object.assign(m,{cat:m.sub}):m);S.pop=(d.popular||[]).filter(id=>S.menu.some(m=>m.id===id));}
   catch(e){$('#hName').textContent='สั่งอาหารออนไลน์';$('#main').innerHTML=`<div class="card"><p class="err">${esc(e.message)}</p><button class="btn" onclick="location.reload()">ลองใหม่</button></div>`;return}
   S.cart=S.cart.filter(c=>byId(c.m));
-  $('#hName').innerHTML=`<img class="hlogo" src="${LOGO}" alt="${esc(S.shop.name||'มุมเมาบาร์')}">`;document.title='สั่งอาหาร · '+(S.shop.name||'');
+  document.querySelector('header').classList.add('lg');$('#hName').innerHTML=`<img class="hlogo" src="${LOGO}" width="1000" height="236" alt="${esc(S.shop.name||'มุมเมาบาร์')}">`;document.title='สั่งอาหาร · '+(S.shop.name||'');
   if(S.mode==='table'&&!(S.shop.tables||[]).includes(S.table)){S.mode='';S.table=''}
   if(S.mode==='pick'&&!S.shop.pick||S.mode==='deliv'&&!S.shop.deliv||S.mode==='dine'&&!S.shop.dine)S.mode='';
   const tr=LS.get('mm_track',null);if(tr&&Date.now()-tr.at<6*3600e3&&!P.get('new'))S.track=tr;

@@ -64,6 +64,12 @@ input,textarea{width:100%;border:1px solid var(--line);border-radius:10px;paddin
 .bnr p{margin:0;padding:12px 16px;font-size:17px;font-weight:700;white-space:pre-line}
 .bnr img+p{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.72));padding-top:28px}
 .side,.cartp{display:none}
+.chat .cmsg{max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin:8px 0;padding:2px}
+.cm{max-width:80%;display:flex;flex-direction:column}.cm span{padding:8px 12px;border-radius:16px;white-space:pre-wrap;word-break:break-word;font-size:16px}.cm small{font-size:11px;color:var(--mute);margin:2px 6px}
+.cm.c{align-self:flex-end;align-items:flex-end}.cm.c span{background:var(--dark);color:#fff;border-bottom-right-radius:4px}
+.cm.s{align-self:flex-start}.cm.s span{background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
+.cem{color:var(--mute);text-align:center;padding:10px;font-size:15px}
+.cin{display:flex;gap:8px}.cin input{flex:1;min-width:0;font-size:16px;padding:10px 14px;border-radius:999px;border:1px solid var(--line)}.cin .btn{min-height:44px;padding:0 18px}
 @media (min-width:1100px){
   .wrap.lay{max-width:1500px;display:grid;grid-template-columns:250px minmax(0,1fr) 340px;gap:18px;align-items:start;padding:16px}
   .lay .side,.lay .cartp{display:block;position:sticky;top:84px;max-height:calc(100vh - 100px);overflow:auto}
@@ -299,6 +305,18 @@ function billPNG(x){const W=600,P=36,F=(S.shop.font?'"'+S.shop.font+'",':'')+'"N
     g.font=r.f+' '+F;g.fillStyle=r.col||(r.m?'#666':'#111');g.textBaseline='alphabetic';
     if(r.c){g.textAlign='center';g.fillText(r.l,W/2,y-10,W-P*2)}else{g.textAlign='left';const rw=r.r?g.measureText(r.r).width+16:0;g.fillText(r.l,P,y-10,W-P*2-rw);if(r.r){g.textAlign='right';g.fillText(r.r,W-P,y-10)}}});
   return c.toDataURL('image/png')}
+function chatHTML(st){const c=st.chat||[],open=['new','accepted','ready','delivering'].includes(st.status);if(!c.length&&!open)return '';
+  return `<div class="card chat"><b>💬 แชทกับร้าน</b><div class="cmsg" id="cmsg">${c.length?c.map(m=>`<div class="cm ${m.f==='s'?'s':'c'}"><span>${esc(m.t)}</span><small>${m.f==='s'?'ร้าน · ':''}${new Date(m.at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}</small></div>`).join(''):'<div class="cem">มีอะไรถามหรือฝากบอกร้าน พิมพ์ได้เลยครับ</div>'}</div>
+  ${open?`<form class="cin" id="cform"><input id="cIn" maxlength="300" placeholder="พิมพ์ข้อความถึงร้าน…" autocomplete="off" enterkeyhint="send"><button class="btn pri" id="cGo">ส่ง</button></form>`:''}</div>`}
+function chatBind(t){const f=$('#cform');if(!f)return;const i=$('#cIn');
+  f.onsubmit=async e=>{e.preventDefault();const v=i.value.trim();if(!v)return;const b=$('#cGo');b.disabled=true;
+    try{const r=await rpc('order_chat',{oid:t.id,txt:v});i.value='';S.chatDraft='';if(r&&r.chat)chatPaint(r.chat)}
+    catch(err){toast(err.message==='closed'?'ออเดอร์นี้ปิดแล้ว ติดต่อร้านทางโทรศัพท์ได้ครับ':err.message==='fast'?'ส่งเร็วไปนิด ลองอีกครั้ง':err.message==='many'?'ส่งข้อความได้สูงสุด 60 ข้อความต่อออเดอร์':'ส่งไม่สำเร็จ ลองใหม่')}
+    b.disabled=false;i.focus()};
+  i.oninput=()=>S.chatDraft=i.value}
+function chatPaint(c){const box=$('#cmsg');if(!box)return;const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40;
+  box.innerHTML=c.map(m=>`<div class="cm ${m.f==='s'?'s':'c'}"><span>${esc(m.t)}</span><small>${m.f==='s'?'ร้าน · ':''}${new Date(m.at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}</small></div>`).join('');
+  if(atEnd||!chatPaint.done)box.scrollTop=box.scrollHeight;chatPaint.done=true}
 async function vTrack(){
   const t=S.track,code=t.id.slice(-4).toUpperCase();
   let st={status:'new',why:''};try{st=await rpc('order_status',{oid:t.id})||st}catch(e){}
@@ -309,18 +327,25 @@ async function vTrack(){
     ready:['อาหารพร้อมแล้ว','มารับที่ร้านได้เลยครับ'],delivering:['กำลังไปส่ง','ร้านกำลังนำอาหารไปส่ง'],
     done:['เรียบร้อย','ขอบคุณที่อุดหนุนครับ'],rejected:['ร้านรับออเดอร์นี้ไม่ได้',st.why||'ขออภัยครับ ลองติดต่อร้านโดยตรง']}[st.status]||['…',''];
   const n=st.status==='accepted'&&st.kst==='ready'?2:STEP[st.status]??0;
-  $('#main').innerHTML=`<div class="card"><small style="color:var(--mute)">ออเดอร์ #${code}</small><div class="st" style="color:${st.status==='rejected'?'var(--acc)':st.status==='new'?'inherit':'var(--ok)'}">${tx[0]}</div><div>${esc(tx[1])}</div>
+  const ae=document.activeElement,typing=ae&&ae.id==='cIn',prevN=S.chatN||0,cN=(st.chat||[]).length;
+  if(typing&&$('#tk')){$('#tk').innerHTML=trackHTML();chatPaint(st.chat||[]);if(cN>prevN&&(st.chat||[]).slice(prevN).some(m=>m.f==='s'))beepS();S.chatN=cN;trackBind();return}
+  $('#main').innerHTML='<div id="tk"></div>'+chatHTML(st);$('#tk').innerHTML=trackHTML();
+  if($('#cIn')&&S.chatDraft)$('#cIn').value=S.chatDraft;chatPaint.done=false;chatPaint(st.chat||[]);chatBind(t);
+  if(cN>prevN&&prevN&&(st.chat||[]).slice(prevN).some(m=>m.f==='s'))beepS();S.chatN=cN;trackBind();
+  function trackHTML(){return `<div class="card"><small style="color:var(--mute)">ออเดอร์ #${code}</small><div class="st" style="color:${st.status==='rejected'?'var(--acc)':st.status==='new'?'inherit':'var(--ok)'}">${tx[0]}</div><div>${esc(tx[1])}</div>
   ${st.status!=='rejected'?`<div class="steps">${[0,1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`:''}
   <div style="margin-top:12px">${t.lines.map(l=>`<div>${esc(l)}</div>`).join('')}</div><div class="tot"><span>รวม</span><span>฿${fm(t.total)}</span></div>
   ${st.bill&&st.bill.status==='void'?'':st.paid?'<div class="ppb" style="color:var(--ok)"><b>✅ ร้านได้รับเงินแล้ว</b></div>':st.pp&&+st.due>0?ppBox(st,t):''}
   ${S.shop.phone?`<p>ติดต่อร้าน: <a href="tel:${esc(S.shop.phone)}">${esc(S.shop.phone)}</a></p>`:''}
-  <div class="row"><button class="btn pri" id="tNew">สั่งเพิ่ม</button>${st.bill&&st.bill.items.length?'<button class="btn" id="tBill">🧾 ดูบิล</button>':''}</div></div>`;
+  <div class="row"><button class="btn pri" id="tNew">สั่งเพิ่ม</button>${st.bill&&st.bill.items.length?'<button class="btn" id="tBill">🧾 ดูบิล</button>':''}</div></div>`}
+  function trackBind(){
   if($('#tBill'))$('#tBill').onclick=()=>billSheet(st,t);
   document.querySelectorAll('[data-slip]').forEach(b=>b.onclick=()=>{let f=$('#slipF');if(!f){f=document.createElement('input');f.type='file';f.accept='image/*';f.id='slipF';f.hidden=true;f.onchange=()=>{const x=f.files[0];f.value='';slipSend(x)};document.body.appendChild(f)}f.click()});
   const qs=document.querySelector('[data-qrsave]');if(qs)qs.onclick=()=>saveImg(qrURL(st.pp,+st.due),'QR-จ่าย-'+qs.dataset.qrsave+'.png');
-  $('#tNew').onclick=()=>{S.track=null;LS.set('mm_track',null);clearTimeout(pollT);render()};
-  clearTimeout(pollT);if(!['done','rejected'].includes(st.status))pollT=setTimeout(()=>{if(S.track)vTrack()},8000);
+  $('#tNew').onclick=()=>{S.track=null;S.chatN=0;S.chatDraft='';LS.set('mm_track',null);clearTimeout(pollT);render()};}
+  clearTimeout(pollT);if(!['done','rejected'].includes(st.status))pollT=setTimeout(()=>{if(S.track)vTrack()},(st.chat||[]).length?5000:8000);
 }
+function beepS(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.18)}catch(e){}if(navigator.vibrate)navigator.vibrate(120)}
 load();
 </script>
 </body>

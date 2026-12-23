@@ -120,11 +120,20 @@ input,textarea{width:100%;border:1px solid var(--line);border-radius:10px;paddin
 .ny .cats .on,.ny .vc .on,.ny .vc .on:hover{background:#ffd23f;border-color:#e0ac00;color:#3a2300}
 .ny .bnr{background:linear-gradient(120deg,#8a5a00,#c98a00)}
 .ny .xgreet{background:#fff3cd;color:#6b4300;font-size:18px}
+.fly{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:5}.fly>div{position:absolute;left:0;top:0;width:230px;transform:translate(-260px,30vh);animation:fly1 26s linear 1s infinite;will-change:transform}.fly>.b{animation:fly2 26s linear 1s infinite;transform:translate(110vw,60vh)}
+.fly svg{display:block;width:100%;overflow:visible;animation:fbob 1.5s ease-in-out infinite alternate;filter:drop-shadow(0 3px 3px rgba(0,0,0,.25))}.fly .b svg{animation-name:fbob2}
+.fly .lg{transform-box:fill-box;transform-origin:50% 0;animation:fleg .32s ease-in-out infinite alternate}.fly .l2{animation-direction:alternate-reverse}.fly .hd{transform-box:fill-box;transform-origin:0 100%;animation:fwave .5s ease-in-out infinite alternate}.fly .st{animation:xtw .7s ease-in-out infinite alternate}
+@keyframes fly1{0%{transform:translate(-260px,34vh)}12%{transform:translate(22vw,16vh)}24%{transform:translate(62vw,30vh)}36%,100%{transform:translate(calc(100vw + 40px),8vh)}}
+@keyframes fly2{0%,50%{transform:translate(calc(100vw + 40px),44vh)}62%{transform:translate(58vw,62vh)}74%{transform:translate(16vw,40vh)}86%,100%{transform:translate(-280px,56vh)}}
+@keyframes fbob{from{transform:translateY(-6px) rotate(-5deg)}to{transform:translateY(6px) rotate(4deg)}}
+@keyframes fbob2{from{transform:scaleX(-1) translateY(-6px) rotate(-5deg)}to{transform:scaleX(-1) translateY(6px) rotate(4deg)}}
+@keyframes fleg{from{transform:rotate(32deg)}to{transform:rotate(-32deg)}}@keyframes fwave{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
+@media (min-width:1100px){.fly>div{width:330px}}
 .ny .xsnow i{border-radius:2px;box-shadow:none;animation-name:xconf}
 @keyframes xconf{to{transform:translate(30px,105vh) rotate(720deg)}}
 .xfw{position:absolute;width:90px;height:90px;z-index:1;pointer-events:none;opacity:0;animation:xboom 3.2s ease-out infinite}
 @keyframes xboom{0%{transform:scale(.1);opacity:0}15%{opacity:.95}60%{transform:scale(1);opacity:.7}85%,100%{transform:scale(1.1);opacity:0}}
-@media (prefers-reduced-motion:reduce){.xsnow,.xfw{display:none}.xmas .xl circle{animation:none}}
+@media (prefers-reduced-motion:reduce){.xsnow,.xfw,.fly{display:none}.xmas .xl circle{animation:none}}
 </style>
 </head>
 <body>
@@ -424,6 +433,19 @@ function beepS(){try{const a=new (window.AudioContext||window.webkitAudioContext
   for(let i=0;i<60;i++){const x=i*50;w+=` Q${x+25} 22 ${x+50} 4`;b+=`<circle cx="${x+25}" cy="19" r="5.5" fill="${C[i%4]}"/>`}
   h.insertAdjacentHTML('afterbegin',`<svg class="xl" aria-hidden="true"><path d="${w}" fill="none" stroke="#0b5530" stroke-width="2.5"/>${b}</svg><svg class="xd" viewBox="0 0 400 22" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12 Q35 0 75 10 T160 9 T245 11 T325 7 T400 12 V22 H0Z" fill="#f3f4f6"/></svg>`);
   if(ny)[[2,18,0],[80,8,1.1],[14,58,2],[70,56,.5]].forEach(([l,p,d],n)=>{let r='';for(let a=0;a<12;a++)r+=`<path d="M50 34V8" transform="rotate(${a*30} 50 50)"/>`;h.insertAdjacentHTML('beforeend',`<svg class="xfw" viewBox="0 0 100 100" style="left:${l}%;top:${p}%;animation-delay:${d}s" fill="none" stroke="${n%2?'#ffffff':'#ffd23f'}" stroke-width="4" stroke-linecap="round" aria-hidden="true">${r}</svg>`)});
+  /* ซานต้ากับกวางเรนเดียร์บินผ่าน (เฉพาะช่วงคริสต์มาส) */
+  if(!ny){const L=(x,c)=>`<path class="lg ${c}" d="M${x} 49v15" stroke="#6b3f1d" stroke-width="4" stroke-linecap="round"/>`;
+    const deer=(x,n)=>`<g transform="translate(${x} 0)">${L(8,'')}${L(14,'l2')}${L(33,'')}${L(39,'l2')}<ellipse cx="23" cy="44" rx="21" ry="10" fill="#9a5f30"/><path d="M3 39q-6-5-5-9" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M34 42L44 21l9 4-8 22z" fill="#9a5f30"/><path d="M36 37l11 5" stroke="#d81f26" stroke-width="4"/><path d="M46 14q-4-8-10-9m7 5l-1-9M50 14q2-9 9-11m-8 6l-1-8" stroke="#5b3416" stroke-width="2.4" fill="none" stroke-linecap="round"/><ellipse cx="53" cy="22" rx="11" ry="7.5" transform="rotate(18 53 22)" fill="#ad6e3b"/><path d="M42 18l-7-1 6 6z" fill="#7d4a22"/><circle cx="53" cy="19" r="1.7" fill="#1b1b1b"/><circle cx="63" cy="25.5" r="${n?3.6:2.4}" fill="${n?'#ff2d2d':'#2b1a0c'}"/></g>`;
+    const art=`<svg viewBox="0 0 270 90">${[[4,56],[14,66],[-8,62],[-20,54],[-30,66]].map(([x,y],i)=>`<path class="st" style="animation-delay:-${i*.17}s" transform="translate(${x} ${y}) scale(${1-i*.12})" d="M0-5l1.4 3.6L5 0 1.400 1.400 0 5-1.400 1.400-5 0-1.400-1.400z" fill="#ffc928"/>`).join('')}
+      <path d="M96 45Q126 54 150 41M96 47Q160 60 214 41" stroke="#7a4a12" stroke-width="1.6" fill="none"/>
+      <path d="M22 30Q20 18 33 17q14 0 15 14v14H24z" fill="#8a5a2b"/><path d="M27 19q6-6 13-1" stroke="#ffd23f" stroke-width="3" fill="none"/>
+      <path d="M46 48V33q1-12 13-12t14 12v15z" fill="#e0242b"/><path d="M57 22v26" stroke="#fff" stroke-width="4"/><path d="M45 42h29" stroke="#1b1b1b" stroke-width="4"/>
+      <circle cx="60" cy="14" r="8" fill="#ffd9b8"/><path d="M52 14q1 14 9 14t9-13q-5 4-9 3t-9-4z" fill="#fff"/><circle cx="64" cy="12" r="1.3" fill="#1b1b1b"/><circle cx="68" cy="15" r="1.8" fill="#f0a080"/>
+      <path d="M51 9Q53-4 64 1q-3 1 5 7z" fill="#e0242b"/><path d="M50 9.500q10-4 20-.5" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="50" cy="2" r="3" fill="#fff"/><path d="M52 2q4-5 11-1" stroke="#e0242b" stroke-width="4" fill="none"/>
+      <g class="hd"><path d="M70 32L84 18" stroke="#e0242b" stroke-width="6" stroke-linecap="round"/><circle cx="86" cy="16" r="4" fill="#fff"/></g>
+      <path d="M14 34q-4-9 5-9 5 14 18 15h50q8 0 9-9 9 3 4 15-5 14-19 14H34Q17 60 14 34z" fill="#b3121a"/><path d="M21 44q8 6 18 6h42q10 0 15-6" stroke="#ffd23f" stroke-width="3" fill="none"/>
+      <path d="M36 60v8M78 60v8" stroke="#c98a00" stroke-width="3"/><path d="M20 69h72q12 0 11-10" stroke="#ffb300" stroke-width="4" stroke-linecap="round" fill="none"/>${deer(136,0)}${deer(200,1)}</svg>`;
+    const f=document.createElement('div');f.className='fly';f.setAttribute('aria-hidden','true');f.innerHTML=`<div>${art}</div><div class="b">${art}</div>`;document.body.appendChild(f)}
   const s=document.createElement('div');s.className='xsnow';s.setAttribute('aria-hidden','true');
   for(let i=0;i<22;i++){const z=3+Math.random()*5,t=9+Math.random()*9;s.insertAdjacentHTML('beforeend',`<i style="left:${Math.random()*100}%;width:${z}px;height:${z}px;${ny?'background:'+['#ff3131','#ffb300','#2fb56a','#3f9be8','#e85aa8'][i%5]+';':''}opacity:${.5+Math.random()*.4};animation-duration:${t}s;animation-delay:-${Math.random()*t}s"></i>`)}
   document.body.appendChild(s)})();

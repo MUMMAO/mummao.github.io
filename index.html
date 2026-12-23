@@ -144,7 +144,7 @@ input,textarea{width:100%;border:1px solid var(--line);border-radius:10px;paddin
 <div id="sheet" hidden></div>
 <script>
 /* ร้านในหน้านี้: ร้านแรกคือร้านหลัก · ร้านอื่นขึ้นแถบเลือกเองเมื่อเปิดรับออเดอร์และมีเมนูแล้ว */
-const SHOPS=[{id:'',name:'มุมเมาบาร์',logo:'logo.png'},{id:'s2',name:'หน้าอู่',logo:'logo-s2.svg',lw:403,lh:500,url:'https://wfyprqennqhzlynpnvld.supabase.co',key:'sb_publishable__xVYL9Iita-aMLiHhIgvBA_E6IsxznL'}];
+const SHOPS=[{id:'',name:'มุมเมาบาร์',logo:'logo.png'},{id:'s2',name:'หน้าอู่',fix:1,logo:'logo-s2.svg',lw:403,lh:500,url:'https://wfyprqennqhzlynpnvld.supabase.co',key:'sb_publishable__xVYL9Iita-aMLiHhIgvBA_E6IsxznL'}];
 const SID=(v=>SHOPS.some(s=>s.id===v)?v:'')(new URLSearchParams(location.search).get('s')||''),SHOP=SHOPS.find(s=>s.id===SID),SK=(k,id=SID)=>id?k+'_'+id:k;
 SHOPS[0].cloud={url:'https://cxehifcnerpgdbsopgxs.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN4ZWhpZmNuZXJwZ2Ric29wZ3hzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MjgwNjMsImV4cCI6MjExMjMwNDA2M30.QTYQtXaUDL5LX0O4ZwFd042rkVsifS19rJd1AgY8c0c'};
 for(const s of SHOPS)if(s.url)s.cloud={url:s.url,key:s.key};
@@ -157,9 +157,9 @@ const PAL=['#F5873A','#4CC274','#F45D5D','#A57EEB','#3FB1E5','#E8BA30','#9BCC45'
 const ERR={blocked:'ขออภัย เบอร์นี้ยังสั่งออนไลน์ไม่ได้ กรุณาโทรหาร้าน',pin:'ตำแหน่งไม่ถูกต้อง ลองใหม่อีกครั้ง',pinmany:'ส่งตำแหน่งหลายครั้งเกินไป กรุณาแจ้งร้าน',pinclosed:'ออเดอร์นี้ส่งเสร็จหรือถูกยกเลิกแล้ว',pinorder:'ไม่พบออเดอร์นี้ กรุณาขอลิงก์ใหม่จากร้าน',dup:'สลิปนี้เคยถูกใช้กับออเดอร์อื่นแล้ว — กรุณาตรวจสอบ',many:'ส่งสลิปหลายครั้งเกินไป กรุณาโทรหาร้าน',path:'ส่งสลิปไม่สำเร็จ ลองใหม่อีกครั้ง',state:'ออเดอร์นี้แนบสลิปไม่ได้แล้ว',soldout:'มีเมนูหรือตัวเลือกที่หมดแล้ว — กลับไปเลือกใหม่ (รีเฟรชหน้าเมนู)',time:'ใส่เวลาที่จะมาถึงร้าน',closed:'ร้านปิดรับออเดอร์ออนไลน์อยู่ตอนนี้',table:'ไม่พบโต๊ะนี้ ลองสแกน QR ที่โต๊ะใหม่อีกครั้ง',contact:'ใส่ชื่อและเบอร์โทรให้ครบ',addr:'ใส่ที่อยู่สำหรับจัดส่ง หรือกดปักหมุดตำแหน่ง',items:'ยังไม่มีรายการในตะกร้า',menu:'บางเมนูหมดหรือถูกปิดไปแล้ว ลองโหลดหน้าใหม่',qty:'จำนวนไม่ถูกต้อง',busy:'ร้านมีออเดอร์เยอะมาก ลองใหม่อีกสักครู่'};
 /* แถบเลือกร้าน */
 const shopHref=id=>{let t='';try{t=sessionStorage.getItem('mm_t_'+id)||''}catch(e){}const q=new URLSearchParams();if(id)q.set('s',id);if(t)q.set('t',t);const x=q.toString();return location.pathname+(x?'?'+x:'')};
-async function shopBar(){const el=$('#shops');const on=await Promise.all(SHOPS.map(async s=>{const tr=LS.get(SK('mm_track',s.id),null),act=!!tr&&Date.now()-tr.at<6*3600e3;if(s.id===SID)return {...s,name:(S.shop&&S.shop.name)||s.name,act};
+async function shopBar(){const el=$('#shops');const on=await Promise.all(SHOPS.map(async s=>{const tr=LS.get(SK('mm_track',s.id),null),act=!!tr&&Date.now()-tr.at<6*3600e3;if(s.id===SID)return {...s,name:(!s.fix&&S.shop&&S.shop.name)||s.name,act};
     try{const r=await fetch(s.cloud.url+'/rest/v1/rpc/online_menu',{method:'POST',headers:{apikey:s.cloud.key,Authorization:'Bearer '+s.cloud.key,'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(8000)});const d=await r.json();
-      return d.shop&&(act||(d.shop.online&&(d.menu||[]).length))?{...s,name:d.shop.name||s.name,act}:null}catch(e){return null}}));
+      return d.shop&&(act||(d.shop.online&&(d.menu||[]).length))?{...s,name:(!s.fix&&d.shop.name)||s.name,act}:null}catch(e){return null}}));
   const L=on.filter(Boolean);el.hidden=L.length<2;if(L.length<2)return;
   el.innerHTML='<small>เลือกร้าน</small>'+L.map(s=>`<a href="${esc(shopHref(s.id))}" class="${s.id===SID?'on':''}"${s.id===SID?' aria-current="page"':''}>${esc(s.name)}${s.act&&s.id!==SID?'<i>มีออเดอร์</i>':''}</a>`).join('')}
 async function rpc(fn,body){
@@ -184,7 +184,7 @@ function sheet(h,mount){document.activeElement&&document.activeElement.blur&&doc
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')close()});
 
 async function load(){
-  try{const d=await rpc('online_menu');S.shop=d.shop||{};S.menu=(d.menu||[]).map(m=>m.sub?Object.assign(m,{cat:m.sub}):m);S.pop=(d.popular||[]).filter(id=>S.menu.some(m=>m.id===id));}
+  try{const d=await rpc('online_menu');S.shop=d.shop||{};if(SHOP.fix)S.shop.name=SHOP.name;S.menu=(d.menu||[]).map(m=>m.sub?Object.assign(m,{cat:m.sub}):m);S.pop=(d.popular||[]).filter(id=>S.menu.some(m=>m.id===id));}
   catch(e){$('#hName').textContent='สั่งอาหารออนไลน์';$('#main').innerHTML=`<div class="card"><p class="err">${esc(e.message)}</p><button class="btn" onclick="location.reload()">ลองใหม่</button></div>`;return}
   S.cart=S.cart.filter(c=>byId(c.m));
   document.querySelector('header').classList.add('lg');$('#hName').innerHTML=`${SHOP.logo?`<img class="hlogo" src="${SHOP.logo}" width="${SHOP.lw||1000}" height="${SHOP.lh||236}" alt="${esc(S.shop.name||SHOP.name)}">`:`<span class="hname">${esc(S.shop.name||SHOP.name)}</span>`}`;document.title='สั่งอาหาร · '+(S.shop.name||'');

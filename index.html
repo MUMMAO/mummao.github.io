@@ -138,7 +138,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fm=n=>(+n||0).toLocaleString('th-TH',{maximumFractionDigits:2});
 const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const PAL=['#F5873A','#4CC274','#F45D5D','#A57EEB','#3FB1E5','#E8BA30','#9BCC45','#EE7FB0','#2EC4B6','#FF9F68'];
-const ERR={dup:'สลิปนี้เคยถูกใช้กับออเดอร์อื่นแล้ว — กรุณาตรวจสอบ',many:'ส่งสลิปหลายครั้งเกินไป กรุณาโทรหาร้าน',path:'ส่งสลิปไม่สำเร็จ ลองใหม่อีกครั้ง',state:'ออเดอร์นี้แนบสลิปไม่ได้แล้ว',soldout:'มีเมนูหรือตัวเลือกที่หมดแล้ว — กลับไปเลือกใหม่ (รีเฟรชหน้าเมนู)',time:'ใส่เวลาที่จะมาถึงร้าน',closed:'ร้านปิดรับออเดอร์ออนไลน์อยู่ตอนนี้',table:'ไม่พบโต๊ะนี้ ลองสแกน QR ที่โต๊ะใหม่อีกครั้ง',contact:'ใส่ชื่อและเบอร์โทรให้ครบ',addr:'ใส่ที่อยู่สำหรับจัดส่ง หรือกดปักหมุดตำแหน่ง',items:'ยังไม่มีรายการในตะกร้า',menu:'บางเมนูหมดหรือถูกปิดไปแล้ว ลองโหลดหน้าใหม่',qty:'จำนวนไม่ถูกต้อง',busy:'ร้านมีออเดอร์เยอะมาก ลองใหม่อีกสักครู่'};
+const ERR={pin:'ตำแหน่งไม่ถูกต้อง ลองใหม่อีกครั้ง',pinmany:'ส่งตำแหน่งหลายครั้งเกินไป กรุณาแจ้งร้าน',pinclosed:'ออเดอร์นี้ส่งเสร็จหรือถูกยกเลิกแล้ว',pinorder:'ไม่พบออเดอร์นี้ กรุณาขอลิงก์ใหม่จากร้าน',dup:'สลิปนี้เคยถูกใช้กับออเดอร์อื่นแล้ว — กรุณาตรวจสอบ',many:'ส่งสลิปหลายครั้งเกินไป กรุณาโทรหาร้าน',path:'ส่งสลิปไม่สำเร็จ ลองใหม่อีกครั้ง',state:'ออเดอร์นี้แนบสลิปไม่ได้แล้ว',soldout:'มีเมนูหรือตัวเลือกที่หมดแล้ว — กลับไปเลือกใหม่ (รีเฟรชหน้าเมนู)',time:'ใส่เวลาที่จะมาถึงร้าน',closed:'ร้านปิดรับออเดอร์ออนไลน์อยู่ตอนนี้',table:'ไม่พบโต๊ะนี้ ลองสแกน QR ที่โต๊ะใหม่อีกครั้ง',contact:'ใส่ชื่อและเบอร์โทรให้ครบ',addr:'ใส่ที่อยู่สำหรับจัดส่ง หรือกดปักหมุดตำแหน่ง',items:'ยังไม่มีรายการในตะกร้า',menu:'บางเมนูหมดหรือถูกปิดไปแล้ว ลองโหลดหน้าใหม่',qty:'จำนวนไม่ถูกต้อง',busy:'ร้านมีออเดอร์เยอะมาก ลองใหม่อีกสักครู่'};
 /* แถบเลือกร้าน */
 const shopHref=id=>{let t='';try{t=sessionStorage.getItem('mm_t_'+id)||''}catch(e){}const q=new URLSearchParams();if(id)q.set('s',id);if(t)q.set('t',t);const x=q.toString();return location.pathname+(x?'?'+x:'')};
 async function shopBar(){const el=$('#shops');const on=await Promise.all(SHOPS.map(async s=>{const tr=LS.get(SK('mm_track',s.id),null),act=!!tr&&Date.now()-tr.at<6*3600e3;if(s.id===SID)return {...s,name:(S.shop&&S.shop.name)||s.name,act};
@@ -406,7 +406,15 @@ function beepS(){try{const a=new (window.AudioContext||window.webkitAudioContext
   const s=document.createElement('div');s.className='xsnow';s.setAttribute('aria-hidden','true');
   for(let i=0;i<22;i++){const z=3+Math.random()*5,t=9+Math.random()*9;s.insertAdjacentHTML('beforeend',`<i style="left:${Math.random()*100}%;width:${z}px;height:${z}px;${ny?'background:'+['#ff3131','#ffb300','#2fb56a','#3f9be8','#e85aa8'][i%5]+';':''}opacity:${.5+Math.random()*.4};animation-duration:${t}s;animation-delay:-${Math.random()*t}s"></i>`)}
   document.body.appendChild(s)})();
-load().finally(shopBar);
+/* ลิงก์ขอหมุด ?pin=<ออเดอร์>: ลูกค้าที่โทร/ทักเพจ กดส่งตำแหน่งครั้งเดียว */
+function pinPage(id){document.querySelector('header').classList.add('lg');$('#hName').innerHTML=SHOP.logo?`<img class="hlogo" src="${SHOP.logo}" width="1000" height="236" alt="${esc(SHOP.name)}">`:'<span class="hname">ส่งตำแหน่งให้ร้าน</span>';$('#hSub').textContent='';document.title='ส่งตำแหน่งให้ไรเดอร์';
+  const go=(ok,url)=>{$('#main').innerHTML=ok?`<div class="card" style="text-align:center"><div class="st">ส่งตำแหน่งแล้ว ✓</div><p>ไรเดอร์เห็นหมุดของคุณแล้ว ขอบคุณครับ</p><p><a href="${esc(url)}" target="_blank" rel="noopener">เช็กหมุดในแผนที่</a></p><button class="btn" id="pgo">หมุดไม่ตรง — ส่งใหม่</button></div>`
+      :`<div class="card" style="text-align:center"><div class="st">📍 ส่งตำแหน่งให้ไรเดอร์</div><p>กดปุ่มนี้ตอนอยู่<b>ที่จุดรับอาหาร</b> แล้วกด "อนุญาต" เมื่อเครื่องถาม</p><button class="btn pri" id="pgo" style="width:100%;min-height:60px;font-size:20px">ส่งตำแหน่งของฉัน</button><p class="err" id="per"></p><p class="note">ร้านจะได้รับแค่ตำแหน่งตอนที่กดเท่านั้น ใช้สำหรับส่งอาหารครั้งนี้</p></div>`;
+    const b=$('#pgo');b.onclick=()=>{const er=m=>{b.disabled=false;b.textContent='ลองอีกครั้ง';const e=$('#per');if(e)e.textContent=m;else toast(m)};if(!navigator.geolocation){er('เครื่องนี้ส่งตำแหน่งไม่ได้ กรุณาแจ้งร้านทางโทรศัพท์');return}b.disabled=true;b.textContent='กำลังหาตำแหน่ง…';
+      navigator.geolocation.getCurrentPosition(async p=>{const a=+p.coords.latitude.toFixed(6),n=+p.coords.longitude.toFixed(6);if(p.coords.accuracy>1500){er('ตำแหน่งยังไม่แม่นพอ เปิด GPS แล้วลองอีกครั้ง');return}
+          try{await rpc('set_pin',{oid:id,lat:a,lng:n});go(true,'https://maps.google.com/?q='+a+','+n)}catch(e){er(e.message)}},
+        e=>er(e.code===1?'ยังไม่ได้อนุญาตตำแหน่ง — ถ้าเปิดจากแชท ให้กดเมนู ⋯ แล้วเลือก "เปิดในเบราว์เซอร์" (Safari / Chrome) แล้วลองใหม่':'หาตำแหน่งไม่ได้ เปิด GPS แล้วลองอีกครั้ง'),{enableHighAccuracy:true,timeout:20000,maximumAge:0})}};go(false)}
+if(/^oo_[a-z0-9]{8,40}$/.test(P.get('pin')||''))pinPage(P.get('pin'));else load().finally(shopBar);
 </script>
 </body>
 </html>

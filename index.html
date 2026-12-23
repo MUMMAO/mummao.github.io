@@ -138,7 +138,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fm=n=>(+n||0).toLocaleString('th-TH',{maximumFractionDigits:2});
 const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const PAL=['#F5873A','#4CC274','#F45D5D','#A57EEB','#3FB1E5','#E8BA30','#9BCC45','#EE7FB0','#2EC4B6','#FF9F68'];
-const ERR={pin:'ตำแหน่งไม่ถูกต้อง ลองใหม่อีกครั้ง',pinmany:'ส่งตำแหน่งหลายครั้งเกินไป กรุณาแจ้งร้าน',pinclosed:'ออเดอร์นี้ส่งเสร็จหรือถูกยกเลิกแล้ว',pinorder:'ไม่พบออเดอร์นี้ กรุณาขอลิงก์ใหม่จากร้าน',dup:'สลิปนี้เคยถูกใช้กับออเดอร์อื่นแล้ว — กรุณาตรวจสอบ',many:'ส่งสลิปหลายครั้งเกินไป กรุณาโทรหาร้าน',path:'ส่งสลิปไม่สำเร็จ ลองใหม่อีกครั้ง',state:'ออเดอร์นี้แนบสลิปไม่ได้แล้ว',soldout:'มีเมนูหรือตัวเลือกที่หมดแล้ว — กลับไปเลือกใหม่ (รีเฟรชหน้าเมนู)',time:'ใส่เวลาที่จะมาถึงร้าน',closed:'ร้านปิดรับออเดอร์ออนไลน์อยู่ตอนนี้',table:'ไม่พบโต๊ะนี้ ลองสแกน QR ที่โต๊ะใหม่อีกครั้ง',contact:'ใส่ชื่อและเบอร์โทรให้ครบ',addr:'ใส่ที่อยู่สำหรับจัดส่ง หรือกดปักหมุดตำแหน่ง',items:'ยังไม่มีรายการในตะกร้า',menu:'บางเมนูหมดหรือถูกปิดไปแล้ว ลองโหลดหน้าใหม่',qty:'จำนวนไม่ถูกต้อง',busy:'ร้านมีออเดอร์เยอะมาก ลองใหม่อีกสักครู่'};
+const ERR={blocked:'ขออภัย เบอร์นี้ยังสั่งออนไลน์ไม่ได้ กรุณาโทรหาร้าน',pin:'ตำแหน่งไม่ถูกต้อง ลองใหม่อีกครั้ง',pinmany:'ส่งตำแหน่งหลายครั้งเกินไป กรุณาแจ้งร้าน',pinclosed:'ออเดอร์นี้ส่งเสร็จหรือถูกยกเลิกแล้ว',pinorder:'ไม่พบออเดอร์นี้ กรุณาขอลิงก์ใหม่จากร้าน',dup:'สลิปนี้เคยถูกใช้กับออเดอร์อื่นแล้ว — กรุณาตรวจสอบ',many:'ส่งสลิปหลายครั้งเกินไป กรุณาโทรหาร้าน',path:'ส่งสลิปไม่สำเร็จ ลองใหม่อีกครั้ง',state:'ออเดอร์นี้แนบสลิปไม่ได้แล้ว',soldout:'มีเมนูหรือตัวเลือกที่หมดแล้ว — กลับไปเลือกใหม่ (รีเฟรชหน้าเมนู)',time:'ใส่เวลาที่จะมาถึงร้าน',closed:'ร้านปิดรับออเดอร์ออนไลน์อยู่ตอนนี้',table:'ไม่พบโต๊ะนี้ ลองสแกน QR ที่โต๊ะใหม่อีกครั้ง',contact:'ใส่ชื่อและเบอร์โทรให้ครบ',addr:'ใส่ที่อยู่สำหรับจัดส่ง หรือกดปักหมุดตำแหน่ง',items:'ยังไม่มีรายการในตะกร้า',menu:'บางเมนูหมดหรือถูกปิดไปแล้ว ลองโหลดหน้าใหม่',qty:'จำนวนไม่ถูกต้อง',busy:'ร้านมีออเดอร์เยอะมาก ลองใหม่อีกสักครู่'};
 /* แถบเลือกร้าน */
 const shopHref=id=>{let t='';try{t=sessionStorage.getItem('mm_t_'+id)||''}catch(e){}const q=new URLSearchParams();if(id)q.set('s',id);if(t)q.set('t',t);const x=q.toString();return location.pathname+(x?'?'+x:'')};
 async function shopBar(){const el=$('#shops');const on=await Promise.all(SHOPS.map(async s=>{const tr=LS.get(SK('mm_track',s.id),null),act=!!tr&&Date.now()-tr.at<6*3600e3;if(s.id===SID)return {...s,name:(S.shop&&S.shop.name)||s.name,act};
@@ -264,7 +264,7 @@ function cartSheet(){
     ${S.mode==='deliv'?`<label for="fA">ที่อยู่จัดส่ง / จุดสังเกต</label><textarea id="fA" rows="3" maxlength="300">${esc(I.addr)}</textarea>
     <div class="row" style="margin-top:8px"><button class="btn" id="fLoc">📍 ปักหมุดตำแหน่งปัจจุบัน</button><small id="fLs" style="color:var(--ok)">${I.map?'ปักหมุดแล้ว ✓':''}</small></div>`:''}
     <label for="fX">ฝากบอกร้าน (ถ้ามี)</label><input id="fX" maxlength="200">
-    <p style="color:var(--mute);font-size:14px">${S.mode==='table'||S.mode==='dine'?'ชำระเงินที่ร้านตามปกติ':'ชำระเงินตอนรับอาหาร (เงินสด หรือโอน)'}</p>
+    <p style="color:var(--mute);font-size:14px">${S.mode==='table'||S.mode==='dine'?'ชำระเงินที่ร้านตามปกติ':+S.shop.prepay>0&&cartT()>+S.shop.prepay?`<b style="color:var(--acc)">ยอดเกิน ฿${fm(S.shop.prepay)} ต้องโอนก่อน ร้านจึงเริ่มทำอาหาร</b><br>ส่งออเดอร์แล้วรอ QR ในหน้าถัดไป (ลูกค้าประจำไม่ต้องโอนก่อน)`:'ชำระเงินตอนรับอาหาร (เงินสด หรือโอน)'}</p>
     <p class="err" id="fE"></p>
     <div class="row"><button class="btn" id="fC">เลือกเพิ่ม</button><span class="sp"></span><button class="btn pri" id="fS" style="min-width:170px">ส่งออเดอร์ ฿${fm(cartT())}</button></div>`;
     s.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const c=S.cart[+b.dataset.d];c.q--;if(c.q<=0)S.cart.splice(+b.dataset.d,1);save();render();keep(s);draw(s)});
@@ -304,7 +304,7 @@ const STEP={new:0,accepted:1,ready:2,delivering:2,done:3};
 let pollT;
 function ppBox(st,t){const u=qrURL(st.pp,+st.due);if(!u)return '';return `<div class="ppb"><b>จ่ายด้วยพร้อมเพย์ ฿${fm(st.due)}</b>
   <img src="${u}" alt="QR พร้อมเพย์ ฿${fm(st.due)}"><button class="btn" type="button" data-qrsave="${fm(st.due)}">💾 บันทึกรูป QR</button>
-  <small>สแกนด้วยแอปธนาคาร ยอดขึ้นเอง — ถ้าสั่งจากมือถือเครื่องนี้ ให้บันทึกรูปแล้วเลือก "สแกนจากรูป" ในแอปธนาคาร${t.mode==='deliv'?' · หรือจ่ายเงินสดกับไรเดอร์ก็ได้':t.mode==='pick'?' · หรือจ่ายที่ร้านตอนมารับ':' · หรือจ่ายที่ร้าน'}</small>${slipUI(st)}</div>`}
+  <small>สแกนด้วยแอปธนาคาร ยอดขึ้นเอง — ถ้าสั่งจากมือถือเครื่องนี้ ให้บันทึกรูปแล้วเลือก "สแกนจากรูป" ในแอปธนาคาร${st.prepay?'':t.mode==='deliv'?' · หรือจ่ายเงินสดกับไรเดอร์ก็ได้':t.mode==='pick'?' · หรือจ่ายที่ร้านตอนมารับ':' · หรือจ่ายที่ร้าน'}</small>${slipUI(st)}</div>`}
 function slipUI(st){if(st.slip&&!st.slipBad)return `<div class="slipok">📎 ส่งสลิปแล้ว — ร้านกำลังตรวจสอบยอด<br><button class="btn" type="button" data-slip>ส่งสลิปใหม่</button></div>`;
   return `${st.slipBad?`<div class="slipbad">ร้านแจ้ง: ${esc(st.slipBad)} — กรุณาส่งสลิปใหม่</div>`:''}<button class="btn pri" type="button" data-slip>📎 โอนแล้ว? แนบสลิปที่นี่</button><small>ร้านจะได้รับสลิปทันที ไม่ต้องส่งทางแชท</small>`}
 /* แนบสลิป: ย่อรูป → อ่าน QR บนสลิป (กันสลิปซ้ำ) → อัปโหลด → แจ้งร้าน */
@@ -370,7 +370,7 @@ async function vTrack(){
   const t=S.track,code=t.id.slice(-4).toUpperCase();
   let st={status:'new',why:''};try{st=await rpc('order_status',{oid:t.id})||st}catch(e){}
   const tx={new:['ส่งออเดอร์แล้ว','รอร้านกดรับออเดอร์สักครู่นะครับ'],
-    accepted:st.kst==='ready'?['อาหารพร้อมแล้ว',{pick:'มารับที่ร้านได้เลยครับ',deliv:'รอไรเดอร์ออกไปส่งสักครู่',table:'กำลังยกไปเสิร์ฟที่โต๊ะ',dine:'อาหารพร้อมเสิร์ฟ'}[t.mode]||'']
+    accepted:st.prepay&&!st.paid?(st.slip&&!st.slipBad?['รอร้านตรวจสลิป','ร้านจะเริ่มทำอาหารเมื่อยืนยันว่าเงินเข้าแล้ว']:['โอนเงินเพื่อเริ่มทำอาหาร','ร้านรับออเดอร์แล้ว สแกน QR ด้านล่างแล้วแนบสลิป ร้านจะเริ่มทำทันทีที่เงินเข้า']):st.kst==='ready'?['อาหารพร้อมแล้ว',{pick:'มารับที่ร้านได้เลยครับ',deliv:'รอไรเดอร์ออกไปส่งสักครู่',table:'กำลังยกไปเสิร์ฟที่โต๊ะ',dine:'อาหารพร้อมเสิร์ฟ'}[t.mode]||'']
       :st.kst==='cook'?['กำลังทำอาหาร',t.mode==='table'?'รอที่โต๊ะได้เลย':'ครัวกำลังทำให้อยู่ครับ']
       :t.mode==='dine'?['ร้านรับออเดอร์แล้ว','ร้านจะเริ่มทำอาหารให้ใกล้เวลาที่คุณมาถึง'+(t.time?' ('+t.time+')':'')+' แจ้งชื่อกับพนักงานเมื่อถึงร้านได้เลย']:['ร้านรับออเดอร์แล้ว','รอคิวเข้าครัวสักครู่'],
     ready:['อาหารพร้อมแล้ว','มารับที่ร้านได้เลยครับ'],delivering:['กำลังไปส่ง','ร้านกำลังนำอาหารไปส่ง'],

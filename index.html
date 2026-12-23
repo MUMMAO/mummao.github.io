@@ -96,6 +96,8 @@ input,textarea{width:100%;border:1px solid var(--line);border-radius:10px;paddin
 .cartp .li{padding:8px 0}.cartp .qty button{width:34px;height:34px;font-size:18px}
 .cartp .emp{color:var(--mute);text-align:center;padding:24px 8px}
 .cartp .go{width:100%;margin-top:6px;font-size:17px;font-weight:700;min-height:52px}
+/* ร้านหน้าอู่: ขาว-ดำ */
+.shop-s2{--acc:#141414}.shop-s2 header.lg{background:#000!important}.shop-s2 .hlogo{width:auto;height:170px;max-width:70%}.shop-s2 .err{color:#c0392b}.shop-s2 .bnr{background:#141414!important}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style id="xmasCss">
@@ -133,11 +135,11 @@ input,textarea{width:100%;border:1px solid var(--line);border-radius:10px;paddin
 <div id="sheet" hidden></div>
 <script>
 /* ร้านในหน้านี้: ร้านแรกคือร้านหลัก · ร้านอื่นขึ้นแถบเลือกเองเมื่อเปิดรับออเดอร์และมีเมนูแล้ว */
-const SHOPS=[{id:'',name:'มุมเมาบาร์',logo:'logo.png'},{id:'s2',name:'ร้านที่ 2',url:'https://wfyprqennqhzlynpnvld.supabase.co',key:'sb_publishable__xVYL9Iita-aMLiHhIgvBA_E6IsxznL'}];
+const SHOPS=[{id:'',name:'มุมเมาบาร์',logo:'logo.png'},{id:'s2',name:'หน้าอู่',logo:'logo-s2.svg',lw:403,lh:500,url:'https://wfyprqennqhzlynpnvld.supabase.co',key:'sb_publishable__xVYL9Iita-aMLiHhIgvBA_E6IsxznL'}];
 const SID=(v=>SHOPS.some(s=>s.id===v)?v:'')(new URLSearchParams(location.search).get('s')||''),SHOP=SHOPS.find(s=>s.id===SID),SK=(k,id=SID)=>id?k+'_'+id:k;
 SHOPS[0].cloud={url:'https://cxehifcnerpgdbsopgxs.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN4ZWhpZmNuZXJwZ2Ric29wZ3hzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MjgwNjMsImV4cCI6MjExMjMwNDA2M30.QTYQtXaUDL5LX0O4ZwFd042rkVsifS19rJd1AgY8c0c'};
 for(const s of SHOPS)if(s.url)s.cloud={url:s.url,key:s.key};
-const CLOUD=SHOP.cloud;
+const CLOUD=SHOP.cloud;if(SID)document.documentElement.classList.add('shop-'+SID);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fm=n=>(+n||0).toLocaleString('th-TH',{maximumFractionDigits:2});
@@ -176,7 +178,7 @@ async function load(){
   try{const d=await rpc('online_menu');S.shop=d.shop||{};S.menu=(d.menu||[]).map(m=>m.sub?Object.assign(m,{cat:m.sub}):m);S.pop=(d.popular||[]).filter(id=>S.menu.some(m=>m.id===id));}
   catch(e){$('#hName').textContent='สั่งอาหารออนไลน์';$('#main').innerHTML=`<div class="card"><p class="err">${esc(e.message)}</p><button class="btn" onclick="location.reload()">ลองใหม่</button></div>`;return}
   S.cart=S.cart.filter(c=>byId(c.m));
-  document.querySelector('header').classList.add('lg');$('#hName').innerHTML=`${SHOP.logo?`<img class="hlogo" src="${SHOP.logo}" width="1000" height="236" alt="${esc(S.shop.name||SHOP.name)}">`:`<span class="hname">${esc(S.shop.name||SHOP.name)}</span>`}`;document.title='สั่งอาหาร · '+(S.shop.name||'');
+  document.querySelector('header').classList.add('lg');$('#hName').innerHTML=`${SHOP.logo?`<img class="hlogo" src="${SHOP.logo}" width="${SHOP.lw||1000}" height="${SHOP.lh||236}" alt="${esc(S.shop.name||SHOP.name)}">`:`<span class="hname">${esc(S.shop.name||SHOP.name)}</span>`}`;document.title='สั่งอาหาร · '+(S.shop.name||'');
   if(S.mode==='table'&&!(S.shop.tables||[]).includes(S.table)){S.mode='';S.table=''}
   if(S.mode==='pick'&&!S.shop.pick||S.mode==='deliv'&&!S.shop.deliv||S.mode==='dine'&&!S.shop.dine)S.mode='';
   const tr=LS.get(SK('mm_track'),null);if(tr&&Date.now()-tr.at<6*3600e3&&!P.get('new'))S.track=tr;
@@ -218,7 +220,7 @@ function render(){
     <div class="card"><h3>หมวดเมนู</h3><div class="vc"><button class="${S.cat?'':'on'}" data-c="">ทั้งหมด</button>${hasRec?`<button class="${S.cat==='__rec'?'on':''}" data-c="__rec">⭐ แนะนำ</button>`:''}${hasPop?`<button class="${S.cat==='__pop'?'on':''}" data-c="__pop">🔥 ยอดนิยม</button>`:''}${cats.map(c=>`<button class="${S.cat===c?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div></div></aside>`;
   $('#main').innerHTML=sideH+`<div>${bannerH()}${S.shop.note&&S.mode!=='table'?`<div class="note lnote">${esc(S.shop.note)}</div>`:''}
   ${S.mode!=='table'?`<div class="row" style="margin-bottom:6px"><span class="sp"></span><button class="btn" style="min-height:36px;padding:4px 12px" id="chM">เปลี่ยนวิธีสั่ง</button></div>`:''}
-  <div class="srch"><input id="q" type="search" placeholder="🔍 ค้นหาเมนู เช่น กะเพรา ข้าวผัด" value="${esc(S.q||'')}" autocomplete="off" enterkeyhint="search"></div>
+  <div class="srch"><input id="q" type="search" placeholder="🔍 ค้นหาเมนู เช่น ${SID?"ลาเต้ มัทฉะ":"กะเพรา ข้าวผัด"}" value="${esc(S.q||'')}" autocomplete="off" enterkeyhint="search"></div>
   <div class="cats" ${S.q?'style="opacity:.4"':''}><button class="${S.cat?'':'on'}" data-c="">ทั้งหมด</button>${hasRec?`<button class="${S.cat==='__rec'?'on':''}" data-c="__rec">⭐ แนะนำ</button>`:''}${hasPop?`<button class="${S.cat==='__pop'?'on':''}" data-c="__pop">🔥 ยอดนิยม</button>`:''}${cats.map(c=>`<button class="${S.cat===c?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
   <div class="grid">${grid()}</div></div><aside class="cartp" id="cartp"></aside>`;
   const chip=()=>{const nc=document.querySelector('.cats');if(nc){const on=nc.querySelector('.on');if(on){const l=on.offsetLeft-nc.offsetLeft,r=l+on.offsetWidth;if(l<nc.scrollLeft)nc.scrollLeft=l-12;else if(r>nc.scrollLeft+nc.clientWidth)nc.scrollLeft=r-nc.clientWidth+12}}};
@@ -243,7 +245,8 @@ function upsell(){const inC=new Set(S.cart.map(c=>c.m)),cc=new Set(S.cart.map(c=
   const by={};lite.sort((a,b)=>pr(a)-pr(b)||a.price-b.price).forEach(m=>(by[m.cat]=by[m.cat]||[]).push(m));
   const cs=Object.keys(by).sort((a,b)=>cc.has(a)-cc.has(b)),A=[];for(let i=0;A.length<lite.length;i++)cs.forEach(c=>{if(by[c][i])A.push(by[c][i])});
   const B=free.filter(m=>!lite.includes(m)&&(m.rec||pop.includes(m.id))).sort((a,b)=>(b.rec?1:0)-(a.rec?1:0)||pr(a)-pr(b)),L=[];
-  while(L.length<10&&(A.length||B.length)){L.push(...A.splice(0,2),...B.splice(0,1))}return L.slice(0,10)}
+  while(L.length<10&&(A.length||B.length)){L.push(...A.splice(0,2),...B.splice(0,1))}
+  if(L.length<6)L.push(...free.filter(m=>!L.includes(m)).sort((a,b)=>cc.has(a.cat)-cc.has(b.cat)||a.groups.length-b.groups.length||a.price-b.price).slice(0,8-L.length));return L.slice(0,10)}
 function pick(m,ci,back){
   if(!m)return;
   const ec=ci!=null?S.cart[ci]:null,sel=m.groups.map(()=>new Map());let q=ec?ec.q:1,note=ec?ec.n||'':'';
@@ -253,7 +256,7 @@ function pick(m,ci,back){
     const ok=m.groups.every((g,gi)=>g.multi||sel[gi].size===1),pr=+m.price+o.reduce((a,[g,i])=>a+(+m.groups[g].opts[i].p||0),0);
     s.querySelector('.sh').innerHTML=`<div class="row"><h2 style="margin:0">${esc(m.name)}</h2><span class="sp"></span><b style="font-size:21px">฿${fm(pr*q)}</b></div>
     ${m.groups.map((g,gi)=>`<label>${esc(g.name)} · ${g.multi?'เลือกได้หลายอย่าง (แตะซ้ำ = เพิ่มจำนวน)':'เลือก 1 อย่าง'}</label><div class="chips">${g.opts.map((x,oi)=>{const c=sel[gi].get(oi)||0;return `<span style="display:inline-flex;gap:4px"><button class="${c?'on':''}" data-g="${gi}" data-o="${oi}" ${x.x?'disabled style="opacity:.45;text-decoration:line-through"':''}>${esc(x.n)}${x.x?' (หมด)':+x.p?' +'+fm(x.p):''}${g.multi&&c?' <b>×'+c+'</b>':''}</button>${g.multi&&c?`<button data-gd="${gi}" data-o="${oi}" aria-label="ลดจำนวน" style="min-width:42px;font-size:20px">−</button>`:''}</span>`}).join('')}</div>`).join('')}
-    <label for="pN">หมายเหตุ</label><input id="pN" maxlength="120" placeholder="เช่น ไม่เผ็ด ไม่ใส่ผัก" value="${esc(note)}">
+    <label for="pN">หมายเหตุ</label><input id="pN" maxlength="120" placeholder="เช่น ${SID?"หวานน้อย แยกน้ำแข็ง":"ไม่เผ็ด ไม่ใส่ผัก"}" value="${esc(note)}">
     <div class="row" style="margin-top:16px"><div class="qty"><button data-q="-1" aria-label="ลด">−</button><b>${q}</b><button data-q="1" aria-label="เพิ่ม">+</button></div><span class="sp"></span>
     <button class="btn pri" id="pOk" ${ok?'':'disabled'}>${ok?(ec?'บันทึก':'ใส่ตะกร้า'):'เลือก'+m.groups.filter((g,gi)=>!g.multi&&sel[gi].size!==1).map(g=>g.name).join(', ')}</button></div>${back?'<button class="btn" id="pBk" style="width:100%;margin-top:10px">← กลับไปตะกร้า</button>':''}`;if(back)s.querySelector('#pBk').onclick=()=>cartSheet();
     s.querySelector('#pN').oninput=e=>note=e.target.value;
@@ -425,7 +428,7 @@ function beepS(){try{const a=new (window.AudioContext||window.webkitAudioContext
   for(let i=0;i<22;i++){const z=3+Math.random()*5,t=9+Math.random()*9;s.insertAdjacentHTML('beforeend',`<i style="left:${Math.random()*100}%;width:${z}px;height:${z}px;${ny?'background:'+['#ff3131','#ffb300','#2fb56a','#3f9be8','#e85aa8'][i%5]+';':''}opacity:${.5+Math.random()*.4};animation-duration:${t}s;animation-delay:-${Math.random()*t}s"></i>`)}
   document.body.appendChild(s)})();
 /* ลิงก์ขอหมุด ?pin=<ออเดอร์>: ลูกค้าที่โทร/ทักเพจ กดส่งตำแหน่งครั้งเดียว */
-function pinPage(id){document.querySelector('header').classList.add('lg');$('#hName').innerHTML=SHOP.logo?`<img class="hlogo" src="${SHOP.logo}" width="1000" height="236" alt="${esc(SHOP.name)}">`:'<span class="hname">ส่งตำแหน่งให้ร้าน</span>';$('#hSub').textContent='';document.title='ส่งตำแหน่งให้ไรเดอร์';
+function pinPage(id){document.querySelector('header').classList.add('lg');$('#hName').innerHTML=SHOP.logo?`<img class="hlogo" src="${SHOP.logo}" width="${SHOP.lw||1000}" height="${SHOP.lh||236}" alt="${esc(SHOP.name)}">`:'<span class="hname">ส่งตำแหน่งให้ร้าน</span>';$('#hSub').textContent='';document.title='ส่งตำแหน่งให้ไรเดอร์';
   const go=(ok,url)=>{$('#main').innerHTML=ok?`<div class="card" style="text-align:center"><div class="st">ส่งตำแหน่งแล้ว ✓</div><p>ไรเดอร์เห็นหมุดของคุณแล้ว ขอบคุณครับ</p><p><a href="${esc(url)}" target="_blank" rel="noopener">เช็กหมุดในแผนที่</a></p><button class="btn" id="pgo">หมุดไม่ตรง — ส่งใหม่</button></div>`
       :`<div class="card" style="text-align:center"><div class="st">📍 ส่งตำแหน่งให้ไรเดอร์</div><p>กดปุ่มนี้ตอนอยู่<b>ที่จุดรับอาหาร</b> แล้วกด "อนุญาต" เมื่อเครื่องถาม</p><button class="btn pri" id="pgo" style="width:100%;min-height:60px;font-size:20px">ส่งตำแหน่งของฉัน</button><p class="err" id="per"></p><p class="note">ร้านจะได้รับแค่ตำแหน่งตอนที่กดเท่านั้น ใช้สำหรับส่งอาหารครั้งนี้</p></div>`;
     const b=$('#pgo');b.onclick=()=>{const er=m=>{b.disabled=false;b.textContent='ลองอีกครั้ง';const e=$('#per');if(e)e.textContent=m;else toast(m)};if(!navigator.geolocation){er('เครื่องนี้ส่งตำแหน่งไม่ได้ กรุณาแจ้งร้านทางโทรศัพท์');return}b.disabled=true;b.textContent='กำลังหาตำแหน่ง…';

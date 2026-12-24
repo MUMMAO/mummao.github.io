@@ -16,7 +16,7 @@
 :root{--bg:#f3f4f6;--pan:#fff;--ink:#16181c;--mute:#5d646e;--line:#dde1e6;--acc:#ee2b2b;--ok:#17824a;--dark:#1d1f22}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif;padding-bottom:96px}
-button,input,textarea{font:inherit;color:inherit}
+button,input,textarea,select{font:inherit;color:inherit}
 header{background:var(--dark);color:#fff;padding:14px 16px 12px;position:sticky;top:0;z-index:5}
 header h1{margin:0;font-size:22px;line-height:1.2}
 header.lg{background:#ff3131;position:static;padding:18px 22px 10px;text-align:center}header.lg small{display:inline-block;color:#fff;font-size:19px;font-weight:700;background:rgba(0,0,0,.2);padding:5px 16px;border-radius:999px;margin-top:4px}
@@ -42,7 +42,7 @@ header.lg{background:#ff3131;position:static;padding:18px 22px 10px;text-align:c
 .sh{background:var(--pan);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px}
 .sh h2{margin:0 0 8px;font-size:21px}
 label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
-input,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;background:#fff}
+input,textarea,select{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;background:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;min-height:44px;cursor:pointer}
 .chips .on{background:var(--acc);border-color:var(--acc);color:#fff}
 .row{display:flex;gap:10px;align-items:center}.sp{flex:1}
@@ -295,6 +295,9 @@ function pick(m,ci,back){
   if(!m.groups.length&&!ec){add(m,[],needQ(m,[]),'');return}
   sheet('',draw);
 }
+/* เวลาที่ลูกค้าต้องการ: ทุก 15 นาที เริ่มอีก 30 นาทีข้างหน้า */
+function slotsT(){const a=[],q=900000;for(let t=Math.ceil((Date.now()+1800000)/q)*q,i=0;i<40;i++,t+=q){const d=new Date(t);a.push(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'))}return a}
+function timeSel(v){const L=slotsT(),dn=S.mode==='dine';return `<label for="fT">${{pick:'อยากมารับกี่โมง',deliv:'อยากได้อาหารกี่โมง',dine:'จะมาถึงร้านกี่โมง'}[S.mode]}</label><select id="fT"><option value="">${dn?'เลือกเวลา':'เร็วที่สุด (ทำเลย)'}</option>${L.map(x=>`<option value="${x}"${x===v?' selected':''}>${x} น.</option>`).join('')}</select>`}
 function cartSheet(){
   const I=S.info,X=S.cx=S.cx||{};const goT=()=>`<i>${cartN()}</i><span>ส่งออเดอร์</span><span class="sp"></span><span>฿${fm(cartT())}</span>`;
   const draw=s=>{
@@ -305,8 +308,8 @@ function cartSheet(){
     ${ups.length?`<div class="ups"><h3>เพิ่มอีกสักอย่างไหมครับ 😋</h3><div class="upr">${ups.map(m=>`<button class="up" data-up="${esc(m.id)}" aria-label="เพิ่ม ${esc(m.name)}"><div class="p" style="background:${bgOf(m)}">${m.img?'':esc(m.name)}<i>+</i></div>${m.img?`<span>${esc(m.name)}</span>`:''}<b>${m.groups.length?'เริ่ม ':''}฿${fm(m.price)}</b></button>`).join('')}</div></div>`:''}
     ${S.mode!=='table'?`<label for="fN">ชื่อ</label><input id="fN" maxlength="60" autocomplete="name" value="${esc(I.name)}">
     <label for="fP">เบอร์โทร</label><input id="fP" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" value="${esc(I.phone)}">`:''}
-    ${S.mode==='pick'?`<label for="fT">จะมารับประมาณกี่โมง</label><input id="fT" maxlength="40" placeholder="เช่น 18:30 หรือ อีก 20 นาที" value="${esc(X.fT||'')}">`:''}
-    ${S.mode==='dine'?`<label for="fT">จะมาถึงร้านกี่โมง</label><input id="fT" maxlength="40" placeholder="เช่น 19:00" value="${esc(X.fT||'')}"><label for="fK">มากี่คน</label><input id="fK" type="number" inputmode="numeric" min="1" max="50" value="${esc(X.fK||I.pax||2)}">`:''}
+    ${S.mode!=='table'?timeSel(X.fT):''}
+    ${S.mode==='dine'?`<label for="fK">มากี่คน</label><input id="fK" type="number" inputmode="numeric" min="1" max="50" value="${esc(X.fK||I.pax||2)}">`:''}
     ${S.mode==='deliv'?`<label for="fA">ที่อยู่จัดส่ง / จุดสังเกต</label><textarea id="fA" rows="3" maxlength="300">${esc(I.addr)}</textarea>
     <div class="row" style="margin-top:8px"><button class="btn" id="fLoc">📍 ปักหมุดตำแหน่งปัจจุบัน</button><small id="fLs" style="color:var(--ok)">${I.map?'ปักหมุดแล้ว ✓':''}</small></div>`:''}
     <label for="fX">ฝากบอกร้าน (ถ้ามี)</label><input id="fX" maxlength="200" value="${esc(X.fX||'')}">
@@ -331,6 +334,7 @@ function cartSheet(){
     if(S.mode!=='table'){if(!I.name){E.textContent='ใส่ชื่อก่อนนะครับ';return}if(I.phone.replace(/\D/g,'').length<9){E.textContent='ใส่เบอร์โทรให้ถูกต้อง';return}}
     if(S.mode==='deliv'&&(I.addr||'').length<5&&!I.map){E.textContent='ใส่ที่อยู่ หรือกดปักหมุดตำแหน่ง';return}
     if(S.mode==='dine'){if(!g('fT')){E.textContent='ใส่เวลาที่จะมาถึงร้าน';return}I.pax=Math.max(1,Math.min(50,parseInt(g('fK'))||1));LS.set('mm_info',I)}
+    if(g('fT')&&!slotsT().includes(g('fT'))){keep(s);draw(s);s.querySelector('#fE').textContent='เวลาที่เลือกใกล้เกินไปแล้ว เลือกเวลาใหม่อีกครั้ง';return}
     B.disabled=true;B.textContent='กำลังส่ง…';E.textContent='';
     try{
       const r=await rpc('place_order',{o:{type:S.mode,table:S.table,name:I.name,phone:I.phone,addr:S.mode==='deliv'?I.addr:'',map:S.mode==='deliv'?(I.map||''):'',time:g('fT'),pax:S.mode==='dine'?I.pax:0,note:g('fX'),items:S.cart}});
@@ -430,7 +434,7 @@ async function vTrack(){
   $('#main').innerHTML='<div id="tk"></div>'+chatHTML(st);$('#tk').innerHTML=trackHTML();
   if($('#cIn')&&S.chatDraft)$('#cIn').value=S.chatDraft;chatPaint.done=false;chatPaint(st.chat||[]);chatBind(t);
   if(cN>prevN&&prevN&&(st.chat||[]).slice(prevN).some(m=>m.f==='s'))beepS();S.chatN=cN;trackBind();
-  function trackHTML(){return `<div class="card"><small style="color:var(--mute)">ออเดอร์ #${code}</small><div class="st" style="color:${st.status==='rejected'?'var(--acc)':st.status==='new'?'inherit':'var(--ok)'}">${tx[0]}</div><div>${esc(tx[1])}</div>
+  function trackHTML(){return `<div class="card"><small style="color:var(--mute)">ออเดอร์ #${code}</small><div class="st" style="color:${st.status==='rejected'?'var(--acc)':st.status==='new'?'inherit':'var(--ok)'}">${tx[0]}</div><div>${esc(tx[1])}</div>${t.time&&t.mode!=='table'&&!['done','rejected'].includes(st.status)?`<div style="margin-top:6px;font-weight:700">🕒 ${{pick:'นัดรับ',deliv:'ต้องการอาหาร',dine:'นัดมาถึง'}[t.mode]} ${esc(t.time)}${/^\d\d:\d\d$/.test(t.time)?' น.':''}</div>`:''}
   ${st.status!=='rejected'?`<div class="steps">${[0,1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`:''}
   <div style="margin-top:12px">${t.lines.map(l=>`<div>${esc(l)}</div>`).join('')}</div><div class="tot"><span>รวม</span><span>฿${fm(t.total)}</span></div>
   ${st.bill&&st.bill.status==='void'?'':st.paid?'<div class="ppb" style="color:var(--ok)"><b>✅ ร้านได้รับเงินแล้ว</b></div>':st.pp&&+st.due>0?ppBox(st,t):''}
